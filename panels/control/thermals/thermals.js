@@ -33,7 +33,8 @@ PB.panel("thermals", {
     const SPAN = cfg.span * 60 * 1000;
     let chart = null, series = {}, lastPush = 0, key = "", order = [], frozen = false;
     const hidden = new Set(PB.store.get("pb-thermals-hidden", []));
-    const nameOf = s => s.id === "extruder" ? "Extruder" : s.id === "heater_bed" ? "Heater Bed" : s.name;
+    // with several nozzles the first is "Nozzle 0", in line with Nozzle 1, 2… and T0, T1…; a single one stays "Extruder"
+    const nameOf = s => s.id === "extruder" ? (order.some(id => /^extruder\d+$/.test(id)) ? "Nozzle 0" : "Extruder") : s.id === "heater_bed" ? "Heater Bed" : s.name;
     const ICONS = { flame: '<path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-4 3-5 0 2 1 3 2 3 0-4-1-5 0-9z"/>',
                     bed: '<rect x="3" y="15" width="18" height="4" rx="1"/><path d="M7 4c1 1-1 2 0 4M12 4c1 1-1 2 0 4M17 4c1 1-1 2 0 4"/>',
                     fan: '<circle cx="12" cy="12" r="2"/><path d="M12 10c0-4 1-7 4-7 2 0 2 3 0 5M14 12c4 0 7 1 7 4 0 2-3 2-5 0M12 14c0 4-1 7-4 7-2 0-2-3 0-5M10 12c-4 0-7-1-7-4 0-2 3-2 5 0"/>',
@@ -103,6 +104,7 @@ PB.panel("thermals", {
         try {
           const { history, sensors } = await api(`/api/printers/${id}/temps`);
           if (id !== pageId) return;
+          order = sensors.filter(s => s.kind !== "fan").map(s => s.id);
           const now = Date.now();
           for (const s of sensors.filter(s => s.kind !== "fan")) {
             const h = history[s.id] || {}, keep = SPAN / 1000;

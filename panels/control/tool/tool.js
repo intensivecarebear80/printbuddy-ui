@@ -43,6 +43,7 @@ PB.panel("tool", {
     host.innerHTML = `
       <button type="button" data-a="force" data-head hidden aria-pressed="false" title="Klipper's FORCE_MOVE: move axes that are not homed. This can damage the printer.">FORCE_MOVE</button>
       <button type="button" data-a="off" data-head hidden title="Turn the motors off (M84) so you can move the axes by hand">Motors off</button>
+      <button type="button" data-a="vt" data-head hidden aria-pressed="false" title="Hide or show the virtual tools (tool numbers above your physical toolheads). Hidden ones still work, in G-code and macros.">Hide virtual</button>
       <button type="button" class="pb-toolsbtn" data-a="tools" data-head hidden aria-haspopup="true" aria-expanded="false">${I.tools}<span>Tools</span>${I.chev}</button>
       <div class="pb-ttc" hidden></div>
       <div class="pb-t2">
@@ -145,6 +146,9 @@ PB.panel("tool", {
     // tool changer buttons and the Tools menu (as before)
     const tcBox = q(".pb-ttc"), tbtn = q("[data-a=tools]");
     let tcKey = "", toolsKey = "", extKey = "";
+    // Hide virtual tools: only the tool buttons are hidden, on this device; the tools themselves stay set up and usable
+    let hideVirt = PB.store.get("pb-hidevt", false);
+    q("[data-a=vt]").onclick = () => { hideVirt = !hideVirt; PB.store.set("pb-hidevt", hideVirt); tcKey = ""; if (lastExt) inst.update(lastExt); };
     tcBox.onclick = e => { const b = e.target.closest("[data-tc]"); if (b && !b.disabled) gcode(b.dataset.tc); };
     const menu = PB.el("div", "pb-toolmenu"); menu.hidden = true; document.body.append(menu);
     const HELP = { load: "Load filament", unload: "Unload filament", clean: "Clean nozzle", park: "Park toolhead" };
@@ -238,9 +242,14 @@ PB.panel("tool", {
         // tool changer
         const tg = p.toolchanger;
         const tsel = t => t.number >= 0 ? `SELECT_TOOL T=${t.number}` : `SELECT_TOOL TOOL=${t.name}`;
-        const tc = tg ? tg.tools.map(t => ({ cmd: tsel(t), label: t.number >= 0 ? `T${t.number}` : t.name, active: !!t.active || (t.number >= 0 && t.number === tg.number),
+        let tc = tg ? tg.tools.map(t => ({ cmd: tsel(t), label: t.number >= 0 ? `T${t.number}` : t.name, active: !!t.active || (t.number >= 0 && t.number === tg.number),
             temp: t.temp != null, desc: `Select ${t.name}` }))
           : (p.tool_changes || []).map(x => ({ cmd: x.name, label: x.name, active: x.active, color: x.color, desc: x.description }));
+        // virtual: a T<n> macro numbered past the physical extruders (T4 and up on a 4-head printer); a real toolchanger has none
+        const isVirt = x => !tg && exts.length > 0 && /^T\d+$/i.test(x.label) && +x.label.slice(1) >= exts.length;
+        const vbtn = q("[data-a=vt]"), anyVirt = tc.some(isVirt);
+        vbtn.hidden = !anyVirt; vbtn.setAttribute("aria-pressed", String(hideVirt && anyVirt)); vbtn.textContent = hideVirt ? "Show virtual" : "Hide virtual";
+        if (hideVirt) tc = tc.filter(x => !isVirt(x));
         tcBox.hidden = !tc.length;
         const tstat = tg && tg.status && tg.status !== "ready" ? tg.status : "";
         const tk = JSON.stringify([tc, tstat]);

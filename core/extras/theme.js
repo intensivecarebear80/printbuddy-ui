@@ -60,6 +60,10 @@
       <a href="https://github.com/printer-buddy/printer-buddy-themes" target="_blank" rel="noopener">printer-buddy-themes</a>.</p>
     <div class="pb-thmlist"></div>
     <div class="pb-thmrow"><span class="pb-muted pb-thmnow"></span><span class="bd-sp"></span><button type="button" data-t="reset">Back to Printer Buddy's own look</button></div>
+    <div class="pb-thmrow pb-thmimp"><span>Or use the theme from a printer's</span>
+      <select data-t="src"><option value="fluidd">Fluidd</option><option value="mainsail">Mainsail</option></select><span>on</span>
+      <select data-t="pr"><option value="">Loading printers…</option></select><button type="button" data-t="imp">Import</button></div>
+    <p class="pb-muted pb-thmrep" hidden></p>
     <label class="bd-check pb-thmlogobg"><input type="checkbox"${logobg ? " checked" : ""}> Show the logo faintly behind the dashboard</label>
     <label class="pb-thmcam">Camera overlay see-through <input type="range" min="0" max="100" step="1" value="${camsee}"> <span>${camsee}%</span></label>`);
   look.append(box);
@@ -70,7 +74,7 @@
   };
   const q = s => box.querySelector(s), list = q(".pb-thmlist");
   const now = () => {
-    q(".pb-thmnow").textContent = theme.source === "list" ? `Using ${theme.name}.`
+    q(".pb-thmnow").textContent = theme.source === "list" || theme.name ? `Using ${theme.name}.`
       : theme.source ? `Using the ${theme.source === "fluidd" ? "Fluidd" : "Mainsail"} theme copied before.` : "Using Printer Buddy's own look.";
     q("[data-t=reset]").hidden = !theme.source;
     for (const c of list.querySelectorAll(".pb-thmcard")) c.classList.toggle("on", theme.source === "list" && c.dataset.id === theme.id);
@@ -99,6 +103,36 @@
     card.disabled = false;
     if (theme.mode) PB.setTheme(theme.mode);
     use(); now(); toast(`Using ${theme.name}`);
+  };
+  // Fluidd / Mainsail import: the box reads that printer's theme folder and translates it (app/core/fluidd_theme.py)
+  const prSel = q("[data-t=pr]"), rep = q(".pb-thmrep");
+  const printers = async () => {
+    try {
+      const ps = ((await api("/api/printers")).printers || []).filter(p => (p.kind || "moonraker") === "moonraker");
+      prSel.innerHTML = ps.length ? ps.map(p => `<option value="${esc(String(p.id))}">${esc(p.name || `Printer ${p.id}`)}</option>`).join("")
+        : `<option value="">No Klipper printers</option>`;
+    } catch (e) { prSel.innerHTML = `<option value="">Couldn't list printers</option>`; }
+    q("[data-t=imp]").disabled = !prSel.value;
+  };
+  printers();
+  const WHAT = { page: "page background", pseudo: "background overlay", animations: "animation", panel: "panel and bar style",
+    button: "button style", title: "title style", fonts: "font", root: "colour variable set" };
+  q("[data-t=imp]").onclick = async () => {
+    const src = q("[data-t=src]").value, label = src === "fluidd" ? "Fluidd" : "Mainsail", name = prSel.selectedOptions[0]?.textContent;
+    if (!prSel.value || !confirm(`Use ${name}'s ${label} theme on every device? It replaces the current theme.`)) return;
+    const b = q("[data-t=imp]"); b.disabled = true; rep.hidden = true;
+    let r;
+    try { r = await api(`/api/printers/${encodeURIComponent(prSel.value)}/theme/import`, { method: "POST", body: JSON.stringify({ source: src }) }); }
+    catch (e) { b.disabled = false; return toast(e.message); }
+    b.disabled = false;
+    theme = r.theme || {};
+    if (theme.mode) PB.setTheme(theme.mode);
+    use(); now();
+    const k = r.report?.kept || {}, n = Object.entries(k).map(([w, c]) => `${c} ${WHAT[w] || w}${c === 1 ? "" : "s"}`);
+    rep.textContent = `Imported ${n.length ? n.join(", ") : "the colour and pictures"}${r.report?.files ? `, ${r.report.files} file${r.report.files === 1 ? "" : "s"}` : ""}.`
+      + (r.report?.dropped ? ` ${r.report.dropped} ${label} rule${r.report.dropped === 1 ? "" : "s"} had nothing to apply to here and were left out.` : "");
+    rep.hidden = false;
+    toast(`Using ${theme.name}`);
   };
   q("[data-t=reset]").onclick = async () => {
     if (!confirm("Go back to Printer Buddy's own look on every device?")) return;

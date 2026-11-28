@@ -17,20 +17,26 @@
   const seeThrough = () => document.documentElement.style.setProperty("--pb-camovl", String((100 - camsee) / 100));
   seeThrough();
   // Background video: a YouTube video playing muted and looped behind everything, saved on this device only
+  // {v: video id, list: playlist id}: a video, a playlist, or a video in a playlist (starts there, then plays on)
   const ytId = u => {
     const t = String(u || "").trim();
-    const m = t.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/|v\/))([A-Za-z0-9_-]{11})/) || t.match(/^([A-Za-z0-9_-]{11})$/);
-    return m ? m[1] : null;
+    const yt = /^(?:https?:\/\/)?(?:[\w-]+\.)?(?:youtube(?:-nocookie)?\.com|youtu\.be)\//i.test(t);
+    const v = (yt && t.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/|v\/))([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/i))?.[1]
+      || (t.match(/^([A-Za-z0-9_-]{11})$/) || [])[1] || null;
+    const list = (yt && t.match(/[?&]list=([A-Za-z0-9_-]{10,64})(?![A-Za-z0-9_-])/))?.[1] || null;
+    return v || list ? { v, list } : null;
   };
   let bgvid = PB.store.get("pb-bgvid", ""), bgdim = PB.store.get("pb-bgdim", 40);
   const vidLayer = () => {
-    const id = ytId(bgvid); let v = document.querySelector(".pb-bgvid");
+    const yt = ytId(bgvid), id = yt && `${yt.v || ""}|${yt.list || ""}`; let v = document.querySelector(".pb-bgvid");
     document.documentElement.classList.toggle("pb-hasvid", !!id);
     if (!id) { v?.remove(); return; }
     if (!v) { v = el("div", "pb-bgvid"); v.setAttribute("aria-hidden", "true"); document.body.prepend(v); }
     if (v.dataset.id !== id) {
       v.dataset.id = id;
-      v.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=0&disablekb=1&fs=0&playsinline=1&rel=0&iv_load_policy=3" title="Background video" tabindex="-1" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+      // a playlist loops with list=; a single video only loops when it's also its own playlist
+      const src = yt.list ? `${yt.v || "videoseries"}?list=${yt.list}&` : `${yt.v}?playlist=${yt.v}&`;
+      v.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${src}autoplay=1&mute=1&loop=1&controls=0&disablekb=1&fs=0&playsinline=1&rel=0&iv_load_policy=3" title="Background video" tabindex="-1" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
     }
     v.style.setProperty("--pb-bgdim", String(bgdim / 100));
   };
@@ -90,10 +96,10 @@
       <input type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" hidden></div>
     <label class="bd-check pb-thmlogobg"><input type="checkbox"${logobg ? " checked" : ""}> Show the logo faintly behind the dashboard</label>
     <label class="pb-thmcam">Camera overlay see-through <input type="range" min="0" max="100" step="1" value="${camsee}"> <span>${camsee}%</span></label>
-    <div class="pb-thmrow pb-thmvid"><span>Background video</span><input type="url" placeholder="Paste a YouTube link" value="${esc(bgvid)}" aria-label="YouTube link for the background video">
+    <div class="pb-thmrow pb-thmvid"><span>Background video</span><input type="url" placeholder="Paste a YouTube video or playlist link" value="${esc(bgvid)}" aria-label="YouTube video or playlist link for the background">
       <button type="button" data-t="vid-set">Use</button><button type="button" data-t="vid-off">Off</button></div>
     <label class="pb-thmcam pb-thmdim">Video dimming <input type="range" min="0" max="90" step="1" value="${bgdim}"> <span>${bgdim}%</span></label>
-    <p class="pb-muted">The video plays muted and looped behind the dashboard, on this device only, through YouTube's privacy-enhanced player. Some videos don't allow playing on other sites.</p>`);
+    <p class="pb-muted">A video or a whole playlist plays muted and looped behind the dashboard, on this device only, through YouTube's privacy-enhanced player. Some videos don't allow playing on other sites.</p>`);
   look.append(box);
   box.querySelector(".pb-thmlogobg input").onchange = e => { logobg = e.target.checked; PB.store.set("pb-logobg", logobg); use(); };
   box.querySelector(".pb-thmcam input").oninput = e => {
@@ -189,7 +195,7 @@
   };
   const vin = q(".pb-thmvid input");
   q("[data-t=vid-set]").onclick = () => {
-    if (!ytId(vin.value)) return toast("That doesn't look like a YouTube link");
+    if (!ytId(vin.value)) return toast("That doesn't look like a YouTube video or playlist link");
     bgvid = vin.value.trim(); PB.store.set("pb-bgvid", bgvid); vidLayer(); toast("Background video on");
   };
   q("[data-t=vid-off]").onclick = () => { bgvid = ""; vin.value = ""; PB.store.set("pb-bgvid", ""); vidLayer(); toast("Background video off"); };

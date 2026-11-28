@@ -66,6 +66,9 @@ body.pb-hasrail .bd-rail { background-image: var(--pb-railimg); background-size:
 .pb-bgvid iframe { position: absolute; top: 50%; left: 50%; width: max(100vw, 177.78vh); height: max(100vh, 56.25vw); transform: translate(-50%, -50%); border: 0; pointer-events: none; }
 .pb-bgvid::after { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, var(--pb-bgdim, .4)); }
 html.pb-hasvid, html.pb-hasvid body, html.pb-hasvid body.pb-thmpage, html.pb-hasvid body.pb-hasbg { background: transparent !important; background-image: none !important; }
+/* With a video on, drop the theme's own animated layers (bubbles, gradients, overlays) so only the video shows. */
+html.pb-hasvid::before, html.pb-hasvid::after, html.pb-hasvid body::before, html.pb-hasvid body::after { content: none !important; display: none !important; animation: none !important; }
+html.pb-hasvid, html.pb-hasvid body { animation: none !important; }
 .pb-thmlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 8px 0; }
 :is(#page, #home, body) .pb-thm button.pb-thmcard { display: flex; flex-direction: column; align-items: stretch; gap: 4px; height: auto; min-height: 0; padding: 8px;
   text-align: left; border: 1px solid var(--line); border-radius: 8px; background: var(--card2); color: var(--text); cursor: pointer; }

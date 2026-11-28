@@ -2,6 +2,17 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-11-28 intensivecarebear80 themes/background-video-clean################################
+
+## Background video replaces the theme's animated background
+
+With a background video on, the theme's own animated layers (such as Vice Neon's floating bubbles, or an imported theme's overlay) are switched off, so the video shows on its own instead of with the old background drawn over it. Turning the video off brings them back. *Why:* the theme's layers sat above the video.
+
+Lines changed:
+- `core/extras/extras.css` — 69–71 hide the page's `::before`/`::after` layers and animations while a video plays
+
+################################end of entry################################
+
 ################################2026-11-28 intensivecarebear80 themes/background-video-any################################
 
 ## Background video: Vimeo, video files, other sites, and uploads

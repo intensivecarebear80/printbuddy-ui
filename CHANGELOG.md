@@ -2,6 +2,17 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-11-28 intensivecarebear80 themes/background-video-playlist################################
+
+## Background video: YouTube playlists too
+
+The background video box also takes a playlist link (`…/playlist?list=…`, including YouTube Music playlists) and plays the whole playlist muted, looping back to the start; a video link that carries a playlist (`watch?v=…&list=…`) starts at that video and plays on through the list. Only youtube.com, youtu.be and youtube-nocookie.com links are read, plus a bare video ID. *Why:* to play several trailers or clips in turn behind the dashboard.
+
+Lines changed:
+- `core/extras/theme.js` — 20–27 read a video and/or playlist from the link; 31 key the layer on both; 37–39 embed a playlist (`videoseries?list=` or `<video>?list=`) or a single looped video; the link field, message and note mention playlists
+
+################################end of entry################################
+
 ################################2026-11-28 intensivecarebear80 themes/background-video################################
 
 ## Settings → Theme: a YouTube video as the background

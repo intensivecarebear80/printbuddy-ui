@@ -2,6 +2,17 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-11-28 intensivecarebear80 control/active-nozzle################################
+
+## Nozzle Set, Off and presets act on the nozzle in use
+
+The simple control view's Nozzle "Set" and "Off" buttons and the temperature presets now set the active extruder, the nozzle the "Nozzle" reading shows, instead of always the first one. *Why:* with the core's `nozzle` now following the active extruder, the buttons had to match it; on a Snapmaker U1 printing with T3 they heated T0.
+
+Lines changed:
+- `index.html` — 1550–1551 `activeExt()`; 1552, 1554 Set and Off use it; 1558 presets use it
+
+################################end of entry################################
+
 ################################2026-11-28 intensivecarebear80 thermals/nozzle-0################################
 
 ## Thermals: "Nozzle 0" on printers with several nozzles

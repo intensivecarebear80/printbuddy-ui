@@ -9,7 +9,7 @@ All changes to the Printer Buddy web UI, newest first.
 An "Include its logo" tick box, unticked by default, sits next to Import; the import only copies the theme's logo picture when it's ticked. *Why:* the logo in a printer's Fluidd folder is usually Fluidd's or the printer maker's, and looked wrong next to Printer Buddy's name.
 
 Lines changed:
-- `core/extras/theme.js` — 65–66 the tick box; 123 send it with the import
+- `core/extras/theme.js` — 65–66 the tick box; 126 send it with the import
 
 ################################end of entry################################
 

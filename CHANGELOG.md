@@ -2,6 +2,28 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-11-28 intensivecarebear80 release/fork-publishes-itself################################
+
+## A fork publishes its UI builds to its own releases
+
+The release workflow publishes into the main Printer Buddy repo with `MAIN_REPO_TOKEN` only when it runs in `printer-buddy/print-buddy-ui`; in a fork it publishes to the fork's own releases with the workflow's built-in token, so a fork needs no secrets. *Why:* a Printer Buddy box can now take its UI from a fork's releases (`PB_UI_REPO` in the core), so a fork can run its own UI changes.
+
+Lines changed:
+- `.github/workflows/release.yml` — 51–53 `MAIN_REPO` and `GH_TOKEN` depend on which repo the workflow runs in
+
+################################end of entry################################
+
+################################2026-11-28 intensivecarebear80 mmu/u1-auto-refill################################
+
+## MMU / AMS on a Snapmaker U1: Auto-refill switches instead of "Runout to"
+
+On a Snapmaker U1, a lane's menu now shows an "Auto-refill" tick box and an "Allow different colours" tick box (greyed out while Auto-refill is off) in place of the "Runout to" menu. They show the firmware's current setting and change it with `SET_PRINT_PREFERENCES AUTO_REPLENISH_FILAMENT` and `REPLENISH_IGNORE_COLOR`; the setting is the same for every lane. Other AFC printers keep "Runout to". *Why:* the U1's AFC Lite has no `SET_RUNOUT`, so picking a lane under "Runout to" did nothing; the U1 instead switches to another toolhead loaded with the same filament.
+
+Lines changed:
+- `panels/control/mmu/mmu.js` — 81–83 the Auto-refill tick boxes when the printer reports `refill`, otherwise "Runout to"; 161–163 send the setting when a tick box changes
+
+################################end of entry################################
+
 ################################2026-11-26 sterling m cameras/overlay-see-through################################
 
 ## Settings → Theme: how see-through the camera overlay is

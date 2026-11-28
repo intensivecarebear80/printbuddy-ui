@@ -78,7 +78,9 @@ PB.panel("mmu", {
           <div class="pb-mmu-acts">${g.tool_loaded ? btn("unload", "Unload", busy) : btn("load", "Load", busy || !ready)}
             ${btn("eject", "Eject", busy || g.tool_loaded || !g.prep)}${btn("edit", "Edit filament", false)}</div>
           ${tools.length ? `<label class="pb-mmu-row">Tool <select data-map>${tools.map(t => `<option${t === g.map ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>` : ""}
-          <label class="pb-mmu-row">Runout to <select data-runout><option value="NONE">None</option>${others.map(l => `<option${l === g.runout ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
+          ${m.refill ? `<label class="pb-mmu-row">Auto-refill <input type="checkbox" data-refill="on"${m.refill.on ? " checked" : ""}></label>
+          <label class="pb-mmu-row">Allow different colours <input type="checkbox" data-refill="any_color"${m.refill.any_color ? " checked" : ""}${m.refill.on ? "" : " disabled"}></label>`
+          : `<label class="pb-mmu-row">Runout to <select data-runout><option value="NONE">None</option>${others.map(l => `<option${l === g.runout ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`}
           ${editing ? `<div class="pb-mmu-form">
             <label>Colour <input type="color" data-f="color" value="${esc(_hex(g.color) || "#888888")}"></label>
             <label>Material <input type="text" data-f="material" value="${esc(g.material || "")}"></label>
@@ -156,6 +158,9 @@ PB.panel("mmu", {
       for (const el of box.querySelectorAll("[data-f]")) for (const ev of ["input", "change"]) el.addEventListener(ev, () => { el.dataset.touched = "1"; });
       box.querySelector("[data-map]")?.addEventListener("change", e => gcode(`SET_MAP LANE=${_q(g.label)} MAP=${_q(e.target.value)}`));
       box.querySelector("[data-runout]")?.addEventListener("change", e => gcode(`SET_RUNOUT LANE=${_q(g.label)} RUNOUT=${_q(e.target.value)}`));
+      // Snapmaker U1: Auto-Refill is one firmware setting for every lane, not a per-lane runout lane
+      box.querySelector('[data-refill="on"]')?.addEventListener("change", e => gcode(`SET_PRINT_PREFERENCES AUTO_REPLENISH_FILAMENT=${e.target.checked ? 1 : 0}`));
+      box.querySelector('[data-refill="any_color"]')?.addEventListener("change", e => gcode(`SET_PRINT_PREFERENCES REPLENISH_IGNORE_COLOR=${e.target.checked ? 1 : 0}`));
       box.querySelector("[data-unload]")?.addEventListener("click", () => { if (confirm("Unload the filament?") && !busyNow()) gcode(m.gates[m.gate]?.label ? `TOOL_UNLOAD LANE=${_q(m.gates[m.gate].label)}` : "TOOL_UNLOAD"); });
       box.querySelector('.pb-mmu-foot [data-act="bypass"]')?.addEventListener("click", () => { if (!busyNow()) gcode("MMU_SELECT BYPASS=1"); });
       box.querySelector('.pb-mmu-foot [data-act="hhload"]')?.addEventListener("click", () => { if (confirm("Load the filament?") && !busyNow()) gcode("MMU_LOAD"); });

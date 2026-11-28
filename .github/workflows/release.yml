@@ -48,8 +48,9 @@ concurrency: release
 
 env:
   PART: ui
-  MAIN_REPO: printer-buddy/printer-buddy
-  GH_TOKEN: ${{ secrets.MAIN_REPO_TOKEN }}
+  # The original publishes into the main Printer Buddy repo; a fork publishes into its own releases with its own token
+  MAIN_REPO: ${{ github.repository == 'printer-buddy/print-buddy-ui' && 'printer-buddy/printer-buddy' || github.repository }}
+  GH_TOKEN: ${{ github.repository == 'printer-buddy/print-buddy-ui' && secrets.MAIN_REPO_TOKEN || github.token }}
 
 jobs:
   release:

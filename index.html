@@ -1547,13 +1547,15 @@ async function command(action, params) {
   catch (e) { toast(`${p.name}: ${e.message}`); }
 }
 const setHeater = (heater, t) => gcode(`SET_HEATER_TEMPERATURE HEATER=${heater} TARGET=${Math.max(0, Math.round(t))}`);
-$("#ctlNozzleSet").onclick = () => { const v = +$("#ctlNozzle").value; if ($("#ctlNozzle").value !== "") setHeater("extruder", v); };
+// the nozzle in use (the one "Nozzle" shows): the active extruder on a multi-nozzle printer
+const activeExt = () => printers.get(pageId)?.active_extruder || "extruder";
+$("#ctlNozzleSet").onclick = () => { const v = +$("#ctlNozzle").value; if ($("#ctlNozzle").value !== "") setHeater(activeExt(), v); };
 $("#ctlBedSet").onclick = () => { const v = +$("#ctlBed").value; if ($("#ctlBed").value !== "") setHeater("heater_bed", v); };
-$("#ctlNozzleOff").onclick = () => setHeater("extruder", 0);
+$("#ctlNozzleOff").onclick = () => setHeater(activeExt(), 0);
 $("#ctlBedOff").onclick = () => setHeater("heater_bed", 0);
 for (const b of document.querySelectorAll("[data-pre]")) b.onclick = () => {
   const [n, bed] = b.dataset.pre.split(",").map(Number);
-  gcode(`SET_HEATER_TEMPERATURE HEATER=extruder TARGET=${n}\nSET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=${bed}`);
+  gcode(`SET_HEATER_TEMPERATURE HEATER=${activeExt()} TARGET=${n}\nSET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=${bed}`);
 };
 for (const b of document.querySelectorAll("[data-home]")) b.onclick = () => gcode(`G28 ${b.dataset.home}`.trim());
 for (const b of document.querySelectorAll("[data-step]")) b.onclick = () => {

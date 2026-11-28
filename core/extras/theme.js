@@ -11,7 +11,7 @@
 //Additional term (AGPL-3.0 section 7c, mark changed versions): if you make any changes, you must include a CHANGELOG with all changes and their dates
 (() => {
   const { el } = PB;
-  let theme = {};
+  let theme = {}, mine = null;   // mine: your own logo, uploaded in Settings → Theme; it wins over a theme's logo
   let logobg = PB.store.get("pb-logobg", false), shown = () => {};
   let camsee = PB.store.get("pb-camsee", 18);
   const seeThrough = () => document.documentElement.style.setProperty("--pb-camovl", String((100 - camsee) / 100));
@@ -39,20 +39,21 @@
       fonts.text && `body, :is(#page, #home).bd { font-family: "${fonts.text.family}", Lato, system-ui, -apple-system, "Segoe UI", sans-serif !important; }`,
       fonts.mono && `:is(#page, #home).bd { --bd-mono: "${fonts.mono.family}", ui-monospace, Consolas, monospace !important; }`,
     ].filter(Boolean).join("\n");
+    const logoSrc = mine ? `/api/ui/logo?v=${encodeURIComponent(mine)}` : theme.logo ? url(theme.logo) : "";
     if (theme.stylesheet) { sheet.href = url(theme.stylesheet); document.head.append(sheet); } else sheet.remove();
     for (const h of document.querySelectorAll(".top h1, #pgName")) {
       let img = h.previousElementSibling?.classList.contains("pb-logo") ? h.previousElementSibling : null;
-      if (!theme.logo) { img?.remove(); continue; }
+      if (!logoSrc) { img?.remove(); continue; }
       if (!img) { img = el("img", "pb-logo"); img.alt = ""; h.before(img); }
-      img.src = url(theme.logo);
+      img.src = logoSrc;
     }
     let bgl = document.querySelector(".pb-bglogo");
-    if (logobg && theme.logo) {
+    if (logobg && logoSrc) {
       if (!bgl) { bgl = el("div", "pb-bglogo"); document.body.append(bgl); }
-      bgl.style.backgroundImage = `url("${url(theme.logo)}")`;
+      bgl.style.backgroundImage = `url("${logoSrc}")`;
     } else bgl?.remove();
   }
-  api("/api/ui/theme").then(r => { theme = r.theme || {}; use(); shown(); }).catch(() => {});
+  api("/api/ui/theme").then(r => { theme = r.theme || {}; mine = r.logo || null; use(); shown(); }).catch(() => {});
 
   const look = document.querySelector('.pb-settings [data-body="look"]'); if (!look) return;
   const box = el("div", "pb-thm", `<h4>Themes</h4>
@@ -65,6 +66,9 @@
       <select data-t="pr"><option value="">Loading printers…</option></select>
       <label class="bd-check"><input type="checkbox" data-t="logo"> Include its logo</label><button type="button" data-t="imp">Import</button></div>
     <p class="pb-muted pb-thmrep" hidden></p>
+    <div class="pb-thmrow pb-thmlogo"><span>Your own logo</span><span class="pb-muted" data-t="logo-now"></span><span class="bd-sp"></span>
+      <button type="button" data-t="logo-up">Choose a picture…</button><button type="button" data-t="logo-rm">Remove</button>
+      <input type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" hidden></div>
     <label class="bd-check pb-thmlogobg"><input type="checkbox"${logobg ? " checked" : ""}> Show the logo faintly behind the dashboard</label>
     <label class="pb-thmcam">Camera overlay see-through <input type="range" min="0" max="100" step="1" value="${camsee}"> <span>${camsee}%</span></label>`);
   look.append(box);
@@ -134,6 +138,31 @@
       + (r.report?.dropped ? ` ${r.report.dropped} ${label} rule${r.report.dropped === 1 ? "" : "s"} had nothing to apply to here and were left out.` : "");
     rep.hidden = false;
     toast(`Using ${theme.name}`);
+  };
+  // Your own logo: uploaded from this device, kept on the box apart from the theme, shown on every device
+  const logoFile = q(".pb-thmlogo input[type=file]");
+  const logoNow = () => {
+    q("[data-t=logo-now]").textContent = mine ? "in use, shown instead of any theme logo" : "none, the theme's logo shows if it has one";
+    q("[data-t=logo-rm]").hidden = !mine;
+  };
+  logoNow();
+  q("[data-t=logo-up]").onclick = () => logoFile.click();
+  logoFile.onchange = async () => {
+    const f = logoFile.files[0]; logoFile.value = "";
+    if (!f) return;
+    if (f.size > 5_000_000) return toast("The logo can be up to 5 MB");
+    try {
+      const r = await fetch("/api/ui/logo", { method: "PUT", headers: { "Content-Type": f.type }, body: f });
+      const d = await r.json().catch(() => null);
+      if (!r.ok) throw new Error(d?.error || `HTTP ${r.status}`);
+      mine = d.logo;
+    } catch (e) { return toast(e.message); }
+    use(); logoNow(); toast("Logo updated");
+  };
+  q("[data-t=logo-rm]").onclick = async () => {
+    if (!confirm("Remove your logo from every device?")) return;
+    try { await api("/api/ui/logo", { method: "DELETE" }); } catch (e) { return toast(e.message); }
+    mine = null; use(); logoNow(); toast("Logo removed");
   };
   q("[data-t=reset]").onclick = async () => {
     if (!confirm("Go back to Printer Buddy's own look on every device?")) return;

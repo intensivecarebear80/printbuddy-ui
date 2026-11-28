@@ -55,6 +55,8 @@ body.pb-hasrail .bd-rail { background-image: var(--pb-railimg); background-size:
 .pb-thm h4 { margin: 0 0 4px; }
 .pb-thm p { font-size: 13px; margin: 0 0 8px; }
 .pb-thmrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.pb-thmimp select { max-width: 220px; }
+.pb-thmrep { margin-top: 0; }
 .pb-thmcam { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
 .pb-thmcam input { flex: 1; max-width: 240px; accent-color: var(--orange); }
 .pb-thmlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 8px 0; }

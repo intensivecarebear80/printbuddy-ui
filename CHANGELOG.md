@@ -2,6 +2,17 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-11-28 intensivecarebear80 release/fork-publishes-itself################################
+
+## A fork publishes its UI builds to its own releases
+
+The release workflow publishes into the main Printer Buddy repo with `MAIN_REPO_TOKEN` only when it runs in `printer-buddy/print-buddy-ui`; in a fork it publishes to the fork's own releases with the workflow's built-in token, so a fork needs no secrets. *Why:* a Printer Buddy box can now take its UI from a fork's releases (`PB_UI_REPO` in the core), so a fork can run its own UI changes.
+
+Lines changed:
+- `.github/workflows/release.yml` — 51–53 `MAIN_REPO` and `GH_TOKEN` depend on which repo the workflow runs in
+
+################################end of entry################################
+
 ################################2026-11-28 intensivecarebear80 mmu/u1-auto-refill################################
 
 ## MMU / AMS on a Snapmaker U1: Auto-refill switches instead of "Runout to"

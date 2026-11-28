@@ -62,7 +62,8 @@
     <div class="pb-thmrow"><span class="pb-muted pb-thmnow"></span><span class="bd-sp"></span><button type="button" data-t="reset">Back to Printer Buddy's own look</button></div>
     <div class="pb-thmrow pb-thmimp"><span>Or use the theme from a printer's</span>
       <select data-t="src"><option value="fluidd">Fluidd</option><option value="mainsail">Mainsail</option></select><span>on</span>
-      <select data-t="pr"><option value="">Loading printers…</option></select><button type="button" data-t="imp">Import</button></div>
+      <select data-t="pr"><option value="">Loading printers…</option></select>
+      <label class="bd-check"><input type="checkbox" data-t="logo"> Include its logo</label><button type="button" data-t="imp">Import</button></div>
     <p class="pb-muted pb-thmrep" hidden></p>
     <label class="bd-check pb-thmlogobg"><input type="checkbox"${logobg ? " checked" : ""}> Show the logo faintly behind the dashboard</label>
     <label class="pb-thmcam">Camera overlay see-through <input type="range" min="0" max="100" step="1" value="${camsee}"> <span>${camsee}%</span></label>`);
@@ -122,7 +123,7 @@
     if (!prSel.value || !confirm(`Use ${name}'s ${label} theme on every device? It replaces the current theme.`)) return;
     const b = q("[data-t=imp]"); b.disabled = true; rep.hidden = true;
     let r;
-    try { r = await api(`/api/printers/${encodeURIComponent(prSel.value)}/theme/import`, { method: "POST", body: JSON.stringify({ source: src }) }); }
+    try { r = await api(`/api/printers/${encodeURIComponent(prSel.value)}/theme/import`, { method: "POST", body: JSON.stringify({ source: src, logo: q("[data-t=logo]").checked }) }); }
     catch (e) { b.disabled = false; return toast(e.message); }
     b.disabled = false;
     theme = r.theme || {};

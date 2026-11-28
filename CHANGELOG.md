@@ -2,6 +2,17 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-11-28 intensivecarebear80 themes/custom-logo################################
+
+## Settings → Theme: your own logo
+
+A "Your own logo" row with "Choose a picture…" uploads a picture from this device (PNG, JPEG, GIF, WebP or SVG, up to 5 MB) as the logo on every device, and "Remove" takes it off again. Your logo shows instead of any theme's logo, in the top bar and behind the dashboard when that's ticked, and stays when you pick or import another theme. *Why:* a logo of your own without packaging a theme. Needs the core's `/api/ui/logo`.
+
+Lines changed:
+- `core/extras/theme.js` — 14 `mine`, your logo; 42 the logo to show is yours, else the theme's; 46–53 use it; 56 read it with the theme; 69–71 the logo row; 142–166 upload and remove it
+
+################################end of entry################################
+
 ################################2026-11-28 intensivecarebear80 themes/fluidd-import-logo################################
 
 ## Settings → Theme: the Fluidd/Mainsail import leaves the logo out unless asked

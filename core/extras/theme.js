@@ -16,7 +16,8 @@
   let camsee = PB.store.get("pb-camsee", 18);
   const seeThrough = () => document.documentElement.style.setProperty("--pb-camovl", String((100 - camsee) / 100));
   seeThrough();
-  // Background video: a YouTube video playing muted and looped behind everything, saved on this device only
+  // Background video, chosen per device: a YouTube video or playlist, a Vimeo video, a video file link (online or on
+  // the network), the file uploaded to the box ("box"), or any other embeddable page; muted and looped behind everything
   // {v: video id, list: playlist id}: a video, a playlist, or a video in a playlist (starts there, then plays on)
   const ytId = u => {
     const t = String(u || "").trim();
@@ -26,17 +27,42 @@
     const list = (yt && t.match(/[?&]list=([A-Za-z0-9_-]{10,64})(?![A-Za-z0-9_-])/))?.[1] || null;
     return v || list ? { v, list } : null;
   };
-  let bgvid = PB.store.get("pb-bgvid", ""), bgdim = PB.store.get("pb-bgdim", 40);
+  let bgvid = PB.store.get("pb-bgvid", ""), bgdim = PB.store.get("pb-bgdim", 40), boxvid = null, boxHook = () => {};
+  const vidSrc = u => {
+    const t = String(u || "").trim();
+    if (!t) return null;
+    if (t === "box") return boxvid ? { kind: "file", key: `box:${boxvid}`, url: `/api/ui/bgvideo?v=${encodeURIComponent(boxvid)}` } : null;
+    const y = ytId(t);
+    if (y) return { kind: "yt", key: `yt:${y.v || ""}|${y.list || ""}`, ...y };
+    let url; try { url = new URL(t); } catch { return null; }
+    if (!/^https?:$/.test(url.protocol)) return null;
+    const vm = /(^|\.)vimeo\.com$/i.test(url.hostname) && url.pathname.match(/\/(?:video\/)?(\d{6,12})(?:\/([0-9a-f]{6,20}))?(?:\/|$)/i);
+    if (vm) return { kind: "vimeo", key: `vm:${vm[1]}`, id: vm[1], h: vm[2] || (/^[0-9a-f]{6,20}$/i.test(url.searchParams.get("h") || "") ? url.searchParams.get("h") : null) };
+    if (/\.(mp4|webm|ogv|ogg|mov|m4v|m3u8)$/i.test(url.pathname)) return { kind: "file", key: `f:${url.href}`, url: url.href };
+    return { kind: "page", key: `p:${url.href}`, url: url.href };
+  };
   const vidLayer = () => {
-    const yt = ytId(bgvid), id = yt && `${yt.v || ""}|${yt.list || ""}`; let v = document.querySelector(".pb-bgvid");
-    document.documentElement.classList.toggle("pb-hasvid", !!id);
-    if (!id) { v?.remove(); return; }
+    const src = vidSrc(bgvid); let v = document.querySelector(".pb-bgvid");
+    document.documentElement.classList.toggle("pb-hasvid", !!src);
+    if (!src) { v?.remove(); return; }
     if (!v) { v = el("div", "pb-bgvid"); v.setAttribute("aria-hidden", "true"); document.body.prepend(v); }
-    if (v.dataset.id !== id) {
-      v.dataset.id = id;
-      // a playlist loops with list=; a single video only loops when it's also its own playlist
-      const src = yt.list ? `${yt.v || "videoseries"}?list=${yt.list}&` : `${yt.v}?playlist=${yt.v}&`;
-      v.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${src}autoplay=1&mute=1&loop=1&controls=0&disablekb=1&fs=0&playsinline=1&rel=0&iv_load_policy=3" title="Background video" tabindex="-1" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    if (v.dataset.id !== src.key) {
+      v.dataset.id = src.key;
+      const frame = (url, extra = "") => `<iframe src="${esc(url)}" title="Background video" tabindex="-1" allow="autoplay; encrypted-media" ${extra}></iframe>`;
+      if (src.kind === "yt") {
+        // a playlist loops with list=; a single video only loops when it's also its own playlist
+        const q = src.list ? `${src.v || "videoseries"}?list=${src.list}&` : `${src.v}?playlist=${src.v}&`;
+        v.innerHTML = frame(`https://www.youtube-nocookie.com/embed/${q}autoplay=1&mute=1&loop=1&controls=0&disablekb=1&fs=0&playsinline=1&rel=0&iv_load_policy=3`, 'referrerpolicy="strict-origin-when-cross-origin"');
+      } else if (src.kind === "vimeo") {
+        // background=1: Vimeo's own muted, looping, control-free mode
+        v.innerHTML = frame(`https://player.vimeo.com/video/${src.id}?${src.h ? `h=${src.h}&` : ""}background=1&autoplay=1&muted=1&loop=1&dnt=1`);
+      } else if (src.kind === "file") {
+        v.innerHTML = `<video autoplay muted loop playsinline preload="auto" disablepictureinpicture></video>`;
+        const vid = v.querySelector("video"); vid.muted = true; vid.src = src.url; vid.play?.().catch(() => {});
+      } else {
+        // any other page: sandboxed so it can't take over Printer Buddy (no top navigation, popups or forms)
+        v.innerHTML = frame(src.url, 'sandbox="allow-scripts allow-same-origin allow-presentation" referrerpolicy="no-referrer"');
+      }
     }
     v.style.setProperty("--pb-bgdim", String(bgdim / 100));
   };
@@ -78,7 +104,7 @@
       bgl.style.backgroundImage = `url("${logoSrc}")`;
     } else bgl?.remove();
   }
-  api("/api/ui/theme").then(r => { theme = r.theme || {}; mine = r.logo || null; use(); shown(); }).catch(() => {});
+  api("/api/ui/theme").then(r => { theme = r.theme || {}; mine = r.logo || null; boxvid = r.bgvideo || null; use(); shown(); vidLayer(); boxHook(); }).catch(() => {});
 
   const look = document.querySelector('.pb-settings [data-body="look"]'); if (!look) return;
   const box = el("div", "pb-thm", `<h4>Themes</h4>
@@ -96,10 +122,13 @@
       <input type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" hidden></div>
     <label class="bd-check pb-thmlogobg"><input type="checkbox"${logobg ? " checked" : ""}> Show the logo faintly behind the dashboard</label>
     <label class="pb-thmcam">Camera overlay see-through <input type="range" min="0" max="100" step="1" value="${camsee}"> <span>${camsee}%</span></label>
-    <div class="pb-thmrow pb-thmvid"><span>Background video</span><input type="url" placeholder="Paste a YouTube video or playlist link" value="${esc(bgvid)}" aria-label="YouTube video or playlist link for the background">
+    <div class="pb-thmrow pb-thmvid"><span>Background video</span><input type="url" placeholder="YouTube, Vimeo or video file link" value="${esc(bgvid === "box" ? "" : bgvid)}" aria-label="Link to a video for the background">
       <button type="button" data-t="vid-set">Use</button><button type="button" data-t="vid-off">Off</button></div>
+    <div class="pb-thmrow pb-thmvidup"><span>Or a video file</span><span class="pb-muted" data-t="vid-box"></span><span class="bd-sp"></span>
+      <button type="button" data-t="vid-up">Upload from this device…</button><button type="button" data-t="vid-usebox">Use it</button><button type="button" data-t="vid-del">Delete</button>
+      <input type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime,video/x-m4v,.mp4,.webm,.ogv,.mov,.m4v" hidden></div>
     <label class="pb-thmcam pb-thmdim">Video dimming <input type="range" min="0" max="90" step="1" value="${bgdim}"> <span>${bgdim}%</span></label>
-    <p class="pb-muted">A video or a whole playlist plays muted and looped behind the dashboard, on this device only, through YouTube's privacy-enhanced player. Some videos don't allow playing on other sites.</p>`);
+    <p class="pb-muted">The video plays muted and looped behind the dashboard; each device picks its own. A link can be a YouTube video or playlist (played through YouTube's privacy-enhanced player), a Vimeo video, a video file (MP4, WebM, MOV…) online or on your network, or another site's embed link. An uploaded file is kept on the box, up to 500 MB, so any device can use it. Some sites don't let their videos play inside other pages, and another site's embed may play with sound.</p>`);
   look.append(box);
   box.querySelector(".pb-thmlogobg input").onchange = e => { logobg = e.target.checked; PB.store.set("pb-logobg", logobg); use(); };
   box.querySelector(".pb-thmcam input").oninput = e => {
@@ -193,12 +222,45 @@
     try { await api("/api/ui/logo", { method: "DELETE" }); } catch (e) { return toast(e.message); }
     mine = null; use(); logoNow(); toast("Logo removed");
   };
-  const vin = q(".pb-thmvid input");
-  q("[data-t=vid-set]").onclick = () => {
-    if (!ytId(vin.value)) return toast("That doesn't look like a YouTube video or playlist link");
-    bgvid = vin.value.trim(); PB.store.set("pb-bgvid", bgvid); vidLayer(); toast("Background video on");
+  const vin = q(".pb-thmvid input"), vfile = q(".pb-thmvidup input[type=file]");
+  const setVid = (val, msg) => { bgvid = val; PB.store.set("pb-bgvid", bgvid); vidLayer(); boxNow(); if (msg) toast(msg); };
+  const boxNow = () => {
+    q("[data-t=vid-box]").textContent = boxvid ? (bgvid === "box" ? "uploaded video in use" : "a video is uploaded") : "none uploaded";
+    q("[data-t=vid-usebox]").hidden = !boxvid || bgvid === "box"; q("[data-t=vid-del]").hidden = !boxvid;
   };
-  q("[data-t=vid-off]").onclick = () => { bgvid = ""; vin.value = ""; PB.store.set("pb-bgvid", ""); vidLayer(); toast("Background video off"); };
+  boxHook = boxNow; boxNow();
+  q("[data-t=vid-set]").onclick = () => {
+    const t = vin.value.trim();
+    if (t === "box" || !vidSrc(t)) return toast("That doesn't look like a video link");
+    setVid(t, "Background video on");
+  };
+  q("[data-t=vid-off]").onclick = () => { vin.value = ""; setVid("", "Background video off"); };
+  q("[data-t=vid-up]").onclick = () => vfile.click();
+  vfile.onchange = () => {
+    const f = vfile.files[0]; vfile.value = "";
+    if (!f) return;
+    if (f.size > 500_000_000) return toast("The video can be up to 500 MB");
+    const up = q("[data-t=vid-up]"), label = q("[data-t=vid-box]");
+    up.disabled = true;
+    // XHR rather than fetch, for the upload progress
+    const x = new XMLHttpRequest();
+    x.open("PUT", "/api/ui/bgvideo");
+    x.setRequestHeader("Content-Type", f.type || "video/mp4");
+    x.upload.onprogress = e => { if (e.lengthComputable) label.textContent = `uploading… ${Math.round(e.loaded / e.total * 100)}%`; };
+    x.onloadend = () => {
+      up.disabled = false;
+      let d = null; try { d = JSON.parse(x.responseText); } catch {}
+      if (x.status !== 200 || !d?.video) { boxNow(); return toast(d?.error || `Upload failed (HTTP ${x.status || "error"})`); }
+      boxvid = d.video; vin.value = ""; setVid("box", "Background video uploaded and on");
+    };
+    x.send(f);
+  };
+  q("[data-t=vid-usebox]").onclick = () => { vin.value = ""; setVid("box", "Background video on"); };
+  q("[data-t=vid-del]").onclick = async () => {
+    if (!confirm("Delete the uploaded background video from the box? Devices using it go back to no video.")) return;
+    try { await api("/api/ui/bgvideo", { method: "DELETE" }); } catch (e) { return toast(e.message); }
+    boxvid = null; setVid(bgvid === "box" ? "" : bgvid, "Uploaded video deleted");
+  };
   q(".pb-thmdim input").oninput = e => {
     bgdim = +e.target.value; PB.store.set("pb-bgdim", bgdim); q(".pb-thmdim span").textContent = `${bgdim}%`; vidLayer();
   };

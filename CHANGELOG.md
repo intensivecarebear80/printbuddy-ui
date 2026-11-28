@@ -2,6 +2,18 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-11-28 intensivecarebear80 themes/background-video-any################################
+
+## Background video: Vimeo, video files, other sites, and uploads
+
+Besides YouTube videos and playlists, the background video now plays: a Vimeo video (in Vimeo's muted, looping background mode, private links with their hash included); a link to a video file (MP4, WebM, Ogg, MOV, M4V, or HLS `.m3u8` where the browser plays it) online or on your network, in a muted, looping, cropped-to-fill `<video>`; the file uploaded to the box; or any other http(s) page, such as another site's embed link, in a sandboxed frame that can't navigate, open popups or submit forms. "Or a video file" uploads a video from this device to the box with a progress readout ("Upload from this device…"), "Use it" switches this device to the uploaded file and "Delete" removes it from the box. Each device still picks its own background. `javascript:`, `file:` and other non-web links are refused. *Why:* to play any video, online or on your own network, not just YouTube.
+
+Lines changed:
+- `core/extras/theme.js` — 19–69 recognise the link (YouTube, Vimeo, video file, the box's upload, other pages) and build the matching player; 107 read the box's upload at load; 125–129 the link row, upload row and note; 225–262 Use, Off, upload with progress, Use it and Delete
+- `core/extras/extras.css` — 65 a video file fills the window
+
+################################end of entry################################
+
 ################################2026-11-28 intensivecarebear80 themes/background-video-playlist################################
 
 ## Background video: YouTube playlists too

@@ -2,6 +2,17 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-11-28 intensivecarebear80 themes/fluidd-import-logo################################
+
+## Settings → Theme: the Fluidd/Mainsail import leaves the logo out unless asked
+
+An "Include its logo" tick box, unticked by default, sits next to Import; the import only copies the theme's logo picture when it's ticked. *Why:* the logo in a printer's Fluidd folder is usually Fluidd's or the printer maker's, and looked wrong next to Printer Buddy's name.
+
+Lines changed:
+- `core/extras/theme.js` — 65–66 the tick box; 126 send it with the import
+
+################################end of entry################################
+
 ################################2026-11-28 intensivecarebear80 themes/fluidd-import################################
 
 ## Settings → Theme: import the theme from a printer's Fluidd or Mainsail

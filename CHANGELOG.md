@@ -2,6 +2,18 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-11-28 intensivecarebear80 themes/background-video################################
+
+## Settings → Theme: a YouTube video as the background
+
+"Background video" takes a YouTube link (watch, youtu.be, shorts, live or embed links, or a bare video ID) and plays that video muted and looped behind the dashboard through YouTube's privacy-enhanced player (`youtube-nocookie.com`), cropped to cover the window. "Video dimming" (0 to 90%, 40% to start) darkens it for readability, and "Off" removes it. While it plays, the page and theme backgrounds are made transparent so it shows through; panels, overlays and the theme's other styles stay. It's saved on this device only. *Why:* a moving background (for example a game trailer) without packaging a video file in a theme.
+
+Lines changed:
+- `core/extras/theme.js` — 19–37 read the link, build and dim the video layer, apply it at load; 93–189 the link row, dimming slider and note; 190–198 Use, Off and the slider
+- `core/extras/extras.css` — 62–67 the link field, the full-window video layer and its dimming, and transparent page backgrounds while it plays
+
+################################end of entry################################
+
 ################################2026-11-28 intensivecarebear80 control/active-nozzle################################
 
 ## Nozzle Set, Off and presets act on the nozzle in use

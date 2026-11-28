@@ -16,6 +16,25 @@
   let camsee = PB.store.get("pb-camsee", 18);
   const seeThrough = () => document.documentElement.style.setProperty("--pb-camovl", String((100 - camsee) / 100));
   seeThrough();
+  // Background video: a YouTube video playing muted and looped behind everything, saved on this device only
+  const ytId = u => {
+    const t = String(u || "").trim();
+    const m = t.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/|v\/))([A-Za-z0-9_-]{11})/) || t.match(/^([A-Za-z0-9_-]{11})$/);
+    return m ? m[1] : null;
+  };
+  let bgvid = PB.store.get("pb-bgvid", ""), bgdim = PB.store.get("pb-bgdim", 40);
+  const vidLayer = () => {
+    const id = ytId(bgvid); let v = document.querySelector(".pb-bgvid");
+    document.documentElement.classList.toggle("pb-hasvid", !!id);
+    if (!id) { v?.remove(); return; }
+    if (!v) { v = el("div", "pb-bgvid"); v.setAttribute("aria-hidden", "true"); document.body.prepend(v); }
+    if (v.dataset.id !== id) {
+      v.dataset.id = id;
+      v.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=0&disablekb=1&fs=0&playsinline=1&rel=0&iv_load_policy=3" title="Background video" tabindex="-1" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    }
+    v.style.setProperty("--pb-bgdim", String(bgdim / 100));
+  };
+  vidLayer();
   const style = el("style"); document.head.append(style);
   const sheet = el("link"); sheet.rel = "stylesheet";
   const imp = decls => decls.split(";").filter(d => d.trim()).map(d => `${d.trim()} !important`).join("; ");
@@ -70,7 +89,11 @@
       <button type="button" data-t="logo-up">Choose a picture…</button><button type="button" data-t="logo-rm">Remove</button>
       <input type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" hidden></div>
     <label class="bd-check pb-thmlogobg"><input type="checkbox"${logobg ? " checked" : ""}> Show the logo faintly behind the dashboard</label>
-    <label class="pb-thmcam">Camera overlay see-through <input type="range" min="0" max="100" step="1" value="${camsee}"> <span>${camsee}%</span></label>`);
+    <label class="pb-thmcam">Camera overlay see-through <input type="range" min="0" max="100" step="1" value="${camsee}"> <span>${camsee}%</span></label>
+    <div class="pb-thmrow pb-thmvid"><span>Background video</span><input type="url" placeholder="Paste a YouTube link" value="${esc(bgvid)}" aria-label="YouTube link for the background video">
+      <button type="button" data-t="vid-set">Use</button><button type="button" data-t="vid-off">Off</button></div>
+    <label class="pb-thmcam pb-thmdim">Video dimming <input type="range" min="0" max="90" step="1" value="${bgdim}"> <span>${bgdim}%</span></label>
+    <p class="pb-muted">The video plays muted and looped behind the dashboard, on this device only, through YouTube's privacy-enhanced player. Some videos don't allow playing on other sites.</p>`);
   look.append(box);
   box.querySelector(".pb-thmlogobg input").onchange = e => { logobg = e.target.checked; PB.store.set("pb-logobg", logobg); use(); };
   box.querySelector(".pb-thmcam input").oninput = e => {
@@ -163,6 +186,15 @@
     if (!confirm("Remove your logo from every device?")) return;
     try { await api("/api/ui/logo", { method: "DELETE" }); } catch (e) { return toast(e.message); }
     mine = null; use(); logoNow(); toast("Logo removed");
+  };
+  const vin = q(".pb-thmvid input");
+  q("[data-t=vid-set]").onclick = () => {
+    if (!ytId(vin.value)) return toast("That doesn't look like a YouTube link");
+    bgvid = vin.value.trim(); PB.store.set("pb-bgvid", bgvid); vidLayer(); toast("Background video on");
+  };
+  q("[data-t=vid-off]").onclick = () => { bgvid = ""; vin.value = ""; PB.store.set("pb-bgvid", ""); vidLayer(); toast("Background video off"); };
+  q(".pb-thmdim input").oninput = e => {
+    bgdim = +e.target.value; PB.store.set("pb-bgdim", bgdim); q(".pb-thmdim span").textContent = `${bgdim}%`; vidLayer();
   };
   q("[data-t=reset]").onclick = async () => {
     if (!confirm("Go back to Printer Buddy's own look on every device?")) return;

@@ -2,6 +2,24 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-11-29 intensivecarebear80 camera/overlay-controls-and-ai-answers################################
+
+## Camera: chamber temperature, speed and Stop on the overlay, tidier camera buttons, and answering the AI from its box
+
+- **Chamber temperature on the camera overlay.** Under Nozzle and Bed, when the printer has a chamber sensor (on a Snapmaker U1, its cavity sensor), with its target when the chamber is heated or fan-controlled. Printers without one look as before. Needs the printer-buddy change "The printer view includes the chamber temperature".
+- **Speed slider and Stop on the overlay**, while a print runs (page camera, full screen and Quick View). Speed goes from 50 to 200% in 5% steps with the value beside it; it follows the printer's speed and sends M220 when released (Klipper printers only). Stop cancels the print on a second tap within 4 seconds, confirmed inside the overlay so full screen isn't lost to a pop-up. Taps and drags on them don't reach the camera's zoom or detection-area handling.
+- **Camera picker stacked top left**, under the fps readout (each camera's name, then Grid), its place fixed so it never lands on the overlay; at the very top left on the control page, where the fps readout is elsewhere.
+- **The camera panel's Cameras button** moves from the bottom right, where it covered the overlay's Stop, to the top left under the picker. The page records the picker's height in `--pb-camsw-h`, so the button follows it whatever the number of cameras.
+- **Answer the AI from its red box.** The box's label (such as "warping 90%") opens a small menu on the camera: Yes, it's a problem; No, it's fine (false alarm); or It's actually… spaghetti, warping, first layer, stringing, blob or other failure. During an alert the answer labels the alert's photo, like the alert's Yes/No buttons; otherwise the camera view is saved with that label, like "Save for AI…". The menu stays inside the camera and closes on Escape, a click outside it, or when the box goes away.
+
+*Why:* to watch, slow down, stop and teach the AI about a print from the camera, without leaving it or having buttons cover the overlay.
+
+Lines changed:
+- `index.html` — 202–213 hide the speed and Stop when idle, and their look (larger in full screen); 230–231 hide the Chamber row without a sensor and keep the labels lined up; 249 the same on narrow screens; 263–267 the picker's place and layout; 327–337 the clickable AI label and its menu; 1166–1171 clear or set `--pb-camsw-h`; 1332–1335 the Chamber row, speed slider and Stop in the overlay; 1336–1363 `wireCamOverlay()`: M220 from the slider, two-tap Stop; 1367 wire them once and remember the overlay's printer; 1377–1379 fill in Chamber; 1381–1386 keep the slider on the printer's speed; 1844–1883 `openAIAsk()` and `closeAIAsk()`: the menu, its place and sending the answer; 1893 close it when the box goes; 1901–1908 make the label a button and remember what the AI saw
+- `panels/camera/camera/camera.css` — 19–20 the Cameras button's new place
+
+################################end of entry################################
+
 ################################2026-11-26 sterling m cameras/overlay-see-through################################
 
 ## Settings → Theme: how see-through the camera overlay is

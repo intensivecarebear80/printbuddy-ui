@@ -2,15 +2,18 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
-################################2026-11-28 intensivecarebear80 tool/hide-virtual-tools################################
+################################2026-11-29 intensivecarebear80 mmu/refill-undo-on-reject################################
 
-## Tool panel: hide the virtual tools
+## Auto-refill boxes go back to the printer's setting when it rejects a change
 
-A "Hide virtual" button in the Tool panel's title strip hides the virtual tool buttons, the `T<n>` macros numbered past the printer's physical extruders (T4 to T31 on a Snapmaker U1), leaving the physical toolheads; it then reads "Show virtual" to bring them back. Only the buttons are hidden, on this device (saved in the browser): the tools stay set up in Klipper and still work from G-code, macros and the slicer. The button only shows when there are virtual tools, and never for a real toolchanger. *Why:* on the U1 the 28 virtual tools crowd out the four real ones.
+When the printer rejects an Auto-refill or Allow different colours change, both boxes now go back to what the firmware last reported, instead of keeping a setting the firmware didn't take. Each box is greyed out while its change is being sent, and Allow different colours stays enabled only while Auto-refill is actually on. To make that possible, the page's shared `gcode()` now resolves `true` when the printer accepted the script and `false` when it didn't (still showing why); callers that ignore the result behave as before. *Why:* a box showing Auto-refill on while the firmware had it off could start a print without refill (found by CodeRabbit).
 
 Lines changed:
-- `panels/control/tool/tool.js` — 46 the button; 149–151 remember the choice and redraw on click; 245 the tool list can be filtered; 248–252 find the virtual tools, set the button, filter
-- `panels/control/tool/tool.css` — 83 hide the button when unused; 135 style it like Motors off
+- `index.html` — 1537–1542 `gcode()` resolves true or false
+- `panels/control/mmu/mmu.js` — 161–178 disable while sending, and restore the firmware's values if the printer rejects the change
+
+################################end of entry################################
+
 
 ################################end of entry################################
 

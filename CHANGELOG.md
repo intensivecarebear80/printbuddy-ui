@@ -2,6 +2,17 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-11-29 intensivecarebear80 ai/answer-from-box################################
+
+## Answer the AI from its red box
+
+The label on the AI's red box on the printer page's camera (such as "warping 90%") can be clicked, or reached with the keyboard. It opens a small menu on the camera: **Yes, it's a problem**, **No, it's fine (false alarm)**, or **It's actually…** followed by spaghetti, warping, first layer, stringing, blob or other failure. During an alert the answer labels the alert's photo, the same as the alert's Yes/No buttons, so it trains the AI and counts toward how often it's right on your printers; otherwise the camera view is saved with that label, the same as "Save for AI…". The menu stays inside the camera, closes on Escape, a click outside it, or when the box goes away, and taps on it don't reach the camera's zoom or detection-area drawing. *Why:* to tell the AI what it's looking at without leaving the camera.
+
+Lines changed:
+- `index.html` — 327–337 the clickable label and the menu's look; 1846–1885 `openAIAsk()` and `closeAIAsk()`: the menu, its placement and sending the answer; 1895 close the menu when the box goes; 1903–1910 make the label a button and remember what the AI saw
+
+################################end of entry################################
+
 ################################2026-11-29 intensivecarebear80 camera/edit-button-top-left################################
 
 ## The camera panel's Cameras button sits under the camera picker

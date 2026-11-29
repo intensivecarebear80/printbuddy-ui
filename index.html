@@ -324,6 +324,17 @@ Additional term (AGPL-3.0 section 7c, mark changed versions): if you make any ch
   .pg-cam .ai-box { position: absolute; border: 3px solid #ff2828; border-radius: 4px; box-shadow: 0 0 0 1px rgba(0,0,0,.5); pointer-events: none; }
   .pg-cam .ai-box span { position: absolute; left: -3px; bottom: 100%; background: #ff2828; color: #fff; font-size: 12px; font-weight: 700; padding: 2px 6px; border-radius: 4px 4px 0 0; white-space: nowrap; }
   .pg-cam .ai-box.low span { bottom: auto; top: 100%; border-radius: 0 0 4px 4px; }
+  /* the label answers the AI: click it for a small menu on the camera */
+  .pg-cam .ai-box span { pointer-events: auto; cursor: pointer; }
+  .pg-cam .ai-box span:hover { background: #ff4545; text-decoration: underline; }
+  .pg-cam .ai-box span::after { content: " ▾"; font-weight: 400; }
+  .ai-ask { position: absolute; z-index: 5; min-width: 210px; padding: 6px; border-radius: 10px; background: rgba(17,17,20,.96); color: #fff;
+            box-shadow: 0 8px 24px rgba(0,0,0,.5); font-size: 13px; pointer-events: auto; }
+  .ai-ask p { margin: 4px 8px 6px; color: rgba(255,255,255,.7); font-size: 12px; }
+  .ai-ask button { display: block; width: 100%; min-height: 32px; margin: 2px 0; padding: 0 10px; text-align: left; border-radius: 6px; }
+  .ai-ask .ai-ask-more { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 0 0; }
+  .ai-ask .ai-ask-more button { width: auto; flex: 1 1 auto; margin: 0; text-align: center; }
+  .ai-ask .ai-ask-more[hidden] { display: none; }
   .pg-cam .ai-area { position: absolute; border: 2px dashed rgba(255,255,255,.85); border-radius: 4px; box-shadow: 0 0 0 1px rgba(0,0,0,.5); pointer-events: none; }
   .pg-cam.drawing { cursor: crosshair; touch-action: none; }
   .pg-cam .ai-sel { position: absolute; border: 2px solid var(--orange); background: rgba(255,255,255,.12); pointer-events: none; }
@@ -1832,6 +1843,46 @@ function aiBadge(el, p) {
 // Red box on the printer page's camera where the AI thinks the problem is (main camera only:
 // that's the one it watches). The box comes in the camera's own picture; a hidden copy of the
 // picture's flip/turn finds where that lands on screen.
+// Answering the AI from its box: a real problem, a false alarm, or what it actually is. An alert's photo gets the answer
+// (it trains the AI and counts toward how often it's right on your printers); otherwise the camera view is saved with it.
+const AI_FIX = ["spaghetti", "warping", "first_layer", "stringing", "blob", "failure"];
+function closeAIAsk() { document.querySelector(".ai-ask")?.remove(); document.removeEventListener("pointerdown", aiAskOutside, true); }
+function aiAskOutside(ev) { if (!ev.target.closest(".ai-ask, .ai-box span")) closeAIAsk(); }
+function openAIAsk(lbl) {
+  if (document.querySelector(".ai-ask")) { closeAIAsk(); return; }
+  const cam = $("#pgCam"), id = pageId, top = lbl.parentElement.dataset.top || "failure";
+  const menu = document.createElement("div"); menu.className = "ai-ask"; menu.setAttribute("role", "dialog"); menu.setAttribute("aria-label", "Answer the AI");
+  menu.innerHTML = `<p>The AI thinks this is <b>${esc(aiName(top))}</b>. Is it?</p>
+    <button type="button" data-a="yes">Yes, it's a problem</button>
+    <button type="button" data-a="ok">No, it's fine (false alarm)</button>
+    <button type="button" data-a="other">It's actually…</button>
+    <div class="ai-ask-more" hidden>${AI_FIX.filter(l => l !== top).map(l => `<button type="button" data-a="${l}">${l === "failure" ? "other failure" : esc(aiName(l))}</button>`).join("")}</div>`;
+  for (const t of ["pointerdown", "click", "dblclick", "wheel"]) menu.addEventListener(t, ev => ev.stopPropagation());
+  cam.append(menu);
+  // under (or above) the label, kept inside the camera
+  const c = cam.getBoundingClientRect(), r = lbl.getBoundingClientRect();
+  const left = Math.min(Math.max(8, r.left - c.left), c.width - menu.offsetWidth - 8);
+  const below = r.bottom - c.top + 6, above = r.top - c.top - menu.offsetHeight - 6;
+  menu.style.left = `${left}px`;
+  menu.style.top = `${below + menu.offsetHeight > c.height - 8 && above > 8 ? above : below}px`;
+  menu.onclick = async ev => {
+    const b = ev.target.closest("button[data-a]"); if (!b) return;
+    if (b.dataset.a === "other") { menu.querySelector(".ai-ask-more").hidden = false; return; }
+    const ans = b.dataset.a, label = ans === "yes" ? top : ans, p = printers.get(id), iid = p?.ai?.alert_item;
+    closeAIAsk();
+    try {
+      if (iid) await api(`/api/ai/photos/${iid}`, { method: "POST", body: JSON.stringify({ label: ans === "yes" ? "yes" : label }) });
+      else await api(`/api/printers/${id}/ai/save`, { method: "POST", body: JSON.stringify({ label }) });
+      confetti();
+      toast(ans === "ok" ? "Thanks — saved as a false alarm (very useful for training)"
+        : ans === "yes" ? `Thanks — saved as real ${aiName(top)}` : `Thanks — saved as ${ans === "failure" ? "another failure" : aiName(label)}`);
+      if (!$("#aiPanel").hidden) loadPhotos();
+    } catch (e) { toast(e.message); }
+  };
+  document.addEventListener("pointerdown", aiAskOutside, true);
+  menu.onkeydown = ev => { if (ev.key === "Escape") { closeAIAsk(); lbl.focus(); } };
+  menu.querySelector("button").focus();
+}
 let aiDrawing = null;   // id of the printer whose detection area is being drawn
 function drawAIBox(p) {
   const cam = $("#pgCam"), img = $("#pgImg"), a = p?.ai;
@@ -1841,7 +1892,7 @@ function drawAIBox(p) {
   let mark = cam.querySelector(".ai-box"), area = cam.querySelector(".ai-area");
   // the detection area's white box only while it's being edited (Detection area button on)
   const showBox = !!src?.box && shown && a?.mode !== "off", showArea = !!a?.area && shown && aiDrawing === p.id;
-  if (!showBox) mark?.remove();
+  if (!showBox) { mark?.remove(); closeAIAsk(); }
   if (!showArea) area?.remove();
   if (!showBox && !showArea) { cam.querySelector(".ai-probe")?.remove(); return; }
   if (showArea) {
@@ -1849,7 +1900,14 @@ function drawAIBox(p) {
     placeOnCam(a.area, area);
   }
   if (!showBox) return;
-  if (!mark) { mark = document.createElement("div"); mark.className = "ai-box"; mark.innerHTML = "<span></span>"; cam.append(mark); }
+  if (!mark) {
+    mark = document.createElement("div"); mark.className = "ai-box"; mark.innerHTML = '<span role="button" tabindex="0" title="Tell the AI what this is"></span>'; cam.append(mark);
+    const lbl = mark.firstChild;
+    for (const t of ["pointerdown", "dblclick", "wheel"]) lbl.addEventListener(t, ev => ev.stopPropagation());
+    lbl.onclick = ev => { ev.stopPropagation(); openAIAsk(lbl); };
+    lbl.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openAIAsk(lbl); } };
+  }
+  mark.dataset.top = src.top || "";
   placeOnCam(src.box, mark);
   mark.classList.toggle("low", parseFloat(mark.style.top) < 22);
   mark.firstChild.textContent = `${aiName(src.top)} ${Math.round(src.score * 100)}%`;

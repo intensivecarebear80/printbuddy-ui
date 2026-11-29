@@ -2,6 +2,17 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-11-29 intensivecarebear80 camera/overlay-speed-stop################################
+
+## Speed slider and Stop on the camera overlay
+
+While a print runs, the camera overlay (page camera, full screen and Quick View) has a **Speed** slider, 50–200% in 5% steps with the value shown beside it, and a red **Stop** button. The slider follows the printer's current speed and sets it with M220 when released (Klipper printers only; hidden for Bambu and Elegoo). Stop cancels the print after a second tap within 4 seconds, confirmed inside the overlay so full screen isn't lost to a pop-up. Taps and drags on them don't reach the camera's zoom or detection-area handling. *Why:* to slow a print down or stop it while watching the camera, without leaving it.
+
+Lines changed:
+- `index.html` — 202–213 hide them when idle and their look, larger in full screen; 1312–1313 the slider and button; 1314–1341 `wireCamOverlay()`: the slider sends M220, two-tap Stop sends cancel; 1345–1346 wire them once and remember the overlay's printer; 1359–1364 keep the slider on the printer's speed
+
+################################end of entry################################
+
 ################################2026-11-29 intensivecarebear80 camera/overlay-chamber################################
 
 ## Chamber temperature on the camera overlay

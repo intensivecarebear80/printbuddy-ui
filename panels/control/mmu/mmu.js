@@ -158,9 +158,24 @@ PB.panel("mmu", {
       for (const el of box.querySelectorAll("[data-f]")) for (const ev of ["input", "change"]) el.addEventListener(ev, () => { el.dataset.touched = "1"; });
       box.querySelector("[data-map]")?.addEventListener("change", e => gcode(`SET_MAP LANE=${_q(g.label)} MAP=${_q(e.target.value)}`));
       box.querySelector("[data-runout]")?.addEventListener("change", e => gcode(`SET_RUNOUT LANE=${_q(g.label)} RUNOUT=${_q(e.target.value)}`));
-      // Snapmaker U1: Auto-Refill is one firmware setting for every lane, not a per-lane runout lane
-      box.querySelector('[data-refill="on"]')?.addEventListener("change", e => gcode(`SET_PRINT_PREFERENCES AUTO_REPLENISH_FILAMENT=${e.target.checked ? 1 : 0}`));
-      box.querySelector('[data-refill="any_color"]')?.addEventListener("change", e => gcode(`SET_PRINT_PREFERENCES REPLENISH_IGNORE_COLOR=${e.target.checked ? 1 : 0}`));
+      // Snapmaker U1: Auto-Refill is one firmware setting for every lane, not a per-lane runout lane. The browser ticks the box
+      // before the command is sent, so if the printer rejects it, put both boxes back to what the firmware last reported.
+      const refillBox = k => box.querySelector(`[data-refill="${k}"]`);
+      const showRefill = r => {
+        const on = refillBox("on"), any = refillBox("any_color");
+        if (on) on.checked = !!r.on;
+        if (any) { any.checked = !!r.any_color; any.disabled = !r.on; }
+      };
+      for (const [k, opt] of [["on", "AUTO_REPLENISH_FILAMENT"], ["any_color", "REPLENISH_IGNORE_COLOR"]])
+        refillBox(k)?.addEventListener("change", async e => {
+          const el = e.target, want = el.checked;
+          el.disabled = true;
+          const ok = await gcode(`SET_PRINT_PREFERENCES ${opt}=${want ? 1 : 0}`);
+          if (!el.isConnected) return;  // the panel redrew with the printer's new state meanwhile
+          el.disabled = false;
+          if (!ok) showRefill(last?.mmu?.refill || {});
+          else if (k === "on") { const any = refillBox("any_color"); if (any) any.disabled = !want; }
+        });
       box.querySelector("[data-unload]")?.addEventListener("click", () => { if (confirm("Unload the filament?") && !busyNow()) gcode(m.gates[m.gate]?.label ? `TOOL_UNLOAD LANE=${_q(m.gates[m.gate].label)}` : "TOOL_UNLOAD"); });
       box.querySelector('.pb-mmu-foot [data-act="bypass"]')?.addEventListener("click", () => { if (!busyNow()) gcode("MMU_SELECT BYPASS=1"); });
       box.querySelector('.pb-mmu-foot [data-act="hhload"]')?.addEventListener("click", () => { if (confirm("Load the filament?") && !busyNow()) gcode("MMU_LOAD"); });

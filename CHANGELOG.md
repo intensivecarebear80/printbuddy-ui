@@ -2,15 +2,18 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
-################################2026-11-28 intensivecarebear80 themes/background-video################################
+################################2026-11-29 intensivecarebear80 mmu/refill-undo-on-reject################################
 
-## Settings → Theme: a background video
+## Auto-refill boxes go back to the printer's setting when it rejects a change
 
-A muted, looping video can play behind the dashboard, cropped to fill the window and dimmed by a "Video dimming" slider so cards stay readable. Each device picks its own. The link can be: a YouTube video or playlist (through YouTube's privacy-enhanced `youtube-nocookie.com` player; a playlist plays on and loops); a Vimeo video (in Vimeo's muted, looping background mode, private links with their hash included); a link to a video file (MP4, WebM, Ogg, MOV, M4V, or HLS `.m3u8` where the browser plays it) online or on your network; or any other http(s) page, such as another site's embed link, in a sandboxed frame that can't navigate, open popups or submit forms. "Or a video file" uploads a video from this device to the box (up to 500 MB, with a progress readout) so any device can pick it with "Use it"; "Delete" removes it. `javascript:`, `file:` and other non-web links are refused. While a video plays, the page's own background and the theme's animated `::before`/`::after` layers are switched off, so only the video shows. Needs the box's `/api/ui/bgvideo` endpoint (printer-buddy PR "Upload a background video file to the box") for uploads; links work without it. *Why:* to have a theme's video, or your own, play behind the dashboard.
+When the printer rejects an Auto-refill or Allow different colours change, both boxes now go back to what the firmware last reported, instead of keeping a setting the firmware didn't take. Each box is greyed out while its change is being sent, and Allow different colours stays enabled only while Auto-refill is actually on. To make that possible, the page's shared `gcode()` now resolves `true` when the printer accepted the script and `false` when it didn't (still showing why); callers that ignore the result behave as before. *Why:* a box showing Auto-refill on while the firmware had it off could start a print without refill (found by CodeRabbit).
 
 Lines changed:
-- `core/extras/theme.js` — 19–69 recognise the link and build the matching player; 106 read the box's upload at load; 116–122 the link row, upload row, dimming slider and note; 161–202 Use, Off, upload with progress, Use it, Delete and dimming
-- `core/extras/extras.css` — 60–69 the link box, the full-window video layer and its dimming, and hiding the page's own background and animated layers while a video plays
+- `index.html` — 1537–1542 `gcode()` resolves true or false
+- `panels/control/mmu/mmu.js` — 161–178 disable while sending, and restore the firmware's values if the printer rejects the change
+
+################################end of entry################################
+
 
 ################################end of entry################################
 

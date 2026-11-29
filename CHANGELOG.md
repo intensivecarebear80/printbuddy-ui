@@ -2,14 +2,18 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
-################################2026-11-28 intensivecarebear80 themes/custom-logo################################
+################################2026-11-29 intensivecarebear80 mmu/refill-undo-on-reject################################
 
-## Settings → Theme: your own logo
+## Auto-refill boxes go back to the printer's setting when it rejects a change
 
-A "Your own logo" row with "Choose a picture…" uploads a picture from this device (PNG, JPEG, GIF, WebP or SVG, up to 5 MB) as the logo on every device, and "Remove" takes it off again. Your logo shows instead of any theme's logo, in the top bar and behind the dashboard when that's ticked, and stays when you pick or import another theme. *Why:* a logo of your own without packaging a theme. Needs the core's `/api/ui/logo`.
+When the printer rejects an Auto-refill or Allow different colours change, both boxes now go back to what the firmware last reported, instead of keeping a setting the firmware didn't take. Each box is greyed out while its change is being sent, and Allow different colours stays enabled only while Auto-refill is actually on. To make that possible, the page's shared `gcode()` now resolves `true` when the printer accepted the script and `false` when it didn't (still showing why); callers that ignore the result behave as before. *Why:* a box showing Auto-refill on while the firmware had it off could start a print without refill (found by CodeRabbit).
 
 Lines changed:
-- `core/extras/theme.js` — 14 `mine`, your logo; 42 the logo to show is yours, else the theme's; 46–53 use it; 56 read it with the theme; 64–66 the logo row; 107–131 upload and remove it
+- `index.html` — 1537–1542 `gcode()` resolves true or false
+- `panels/control/mmu/mmu.js` — 161–178 disable while sending, and restore the firmware's values if the printer rejects the change
+
+################################end of entry################################
+
 
 ################################end of entry################################
 

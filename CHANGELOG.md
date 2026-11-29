@@ -2,14 +2,18 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
-################################2026-11-28 intensivecarebear80 release/fork-publishes-itself################################
+################################2026-11-29 intensivecarebear80 mmu/refill-undo-on-reject################################
 
-## A fork publishes its UI builds to its own releases
+## Auto-refill boxes go back to the printer's setting when it rejects a change
 
-The release workflow publishes into the main Printer Buddy repo with `MAIN_REPO_TOKEN` only when it runs in `printer-buddy/print-buddy-ui`; in a fork it publishes to the fork's own releases with the workflow's built-in token, so a fork needs no secrets. *Why:* a Printer Buddy box can now take its UI from a fork's releases (`PB_UI_REPO` in the core), so a fork can run its own UI changes.
+When the printer rejects an Auto-refill or Allow different colours change, both boxes now go back to what the firmware last reported, instead of keeping a setting the firmware didn't take. Each box is greyed out while its change is being sent, and Allow different colours stays enabled only while Auto-refill is actually on. To make that possible, the page's shared `gcode()` now resolves `true` when the printer accepted the script and `false` when it didn't (still showing why); callers that ignore the result behave as before. *Why:* a box showing Auto-refill on while the firmware had it off could start a print without refill (found by CodeRabbit).
 
 Lines changed:
-- `.github/workflows/release.yml` — 51–53 `MAIN_REPO` and `GH_TOKEN` depend on which repo the workflow runs in
+- `index.html` — 1537–1542 `gcode()` resolves true or false
+- `panels/control/mmu/mmu.js` — 161–178 disable while sending, and restore the firmware's values if the printer rejects the change
+
+################################end of entry################################
+
 
 ################################end of entry################################
 

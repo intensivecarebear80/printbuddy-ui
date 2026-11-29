@@ -252,12 +252,19 @@ Additional term (AGPL-3.0 section 7c, mark changed versions): if you make any ch
     .co-eta { font-size: 14px; }
     .co-sub, .co-job { display: none; }
   }
-  .camsw { position: absolute; left: 12px; bottom: 12px; z-index: 3; display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 10px; background: rgba(11,11,13,var(--pb-camovl, .82));
+  .camsw { position: absolute; left: 12px; top: 48px; z-index: 3; display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 10px; background: rgba(11,11,13,var(--pb-camovl, .82));
            opacity: 0; transition: opacity .15s; }
   :hover > .camsw, .camsw:focus-within { opacity: 1; }
-  @media (hover: none) { .camsw { opacity: .8; top: 12px; bottom: auto; left: 50%; transform: translateX(-50%); } }
+  /* where the fps readout isn't top left (control page, dashboard card), the switcher takes its place */
+  .ctl-cam .camsw, .pb-card .pg-cam .camsw { top: 12px; }
+  @media (hover: none) { .camsw { opacity: .8; } }
   .camsw button { min-height: 36px; padding: 0 12px; background: transparent; font-size: 14px; }
   .camsw button[aria-pressed="true"] { background: var(--orange); color: #1A1005; }
+  /* camera picker: a vertical stack, top left under the fps readout, wherever the camera is shown */
+  .pg-cam > .camsw, .qv-cam > .camsw, .ctl-cam > .camsw { top: 48px !important; bottom: auto !important; left: 12px !important; right: auto !important;
+    flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .ctl-cam > .camsw { top: 12px !important; }
+  .camsw button { text-align: left; }
   dialog#camDlg { width: min(420px, calc(100% - 32px)); padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--text); }
   dialog#camDlg::backdrop { background: rgba(5,5,7,.8); }
   #camDlg h2 { margin: 0 0 14px; font-size: 18px; }

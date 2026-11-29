@@ -2,6 +2,17 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-11-29 intensivecarebear80 camera/picker-vertical################################
+
+## The camera picker stacks top left, under the fps readout
+
+With two or more cameras, the camera buttons (each camera's name and Grid) now sit in a vertical stack at the top left of the camera, just under the fps readout, on the printer page, in full screen and in Quick View (at the very top left on the control page, where the fps readout is elsewhere). Their position is fixed with `!important`, so they no longer end up over the camera overlay at the bottom. *Why:* at the bottom they covered the overlay's print progress.
+
+Lines changed:
+- `index.html` — 263–267 the stack's position and layout
+
+################################end of entry################################
+
 ################################2026-11-29 intensivecarebear80 camera/overlay-speed-stop################################
 
 ## Speed slider and Stop on the camera overlay

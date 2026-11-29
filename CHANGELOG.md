@@ -2,6 +2,29 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-11-29 intensivecarebear80 mmu/refill-undo-on-reject################################
+
+## Auto-refill boxes go back to the printer's setting when it rejects a change
+
+When the printer rejects an Auto-refill or Allow different colours change, both boxes now go back to what the firmware last reported, instead of keeping a setting the firmware didn't take. Each box is greyed out while its change is being sent, and Allow different colours stays enabled only while Auto-refill is actually on. To make that possible, the page's shared `gcode()` now resolves `true` when the printer accepted the script and `false` when it didn't (still showing why); callers that ignore the result behave as before. *Why:* a box showing Auto-refill on while the firmware had it off could start a print without refill (found by CodeRabbit).
+
+Lines changed:
+- `index.html` — 1537–1542 `gcode()` resolves true or false
+- `panels/control/mmu/mmu.js` — 161–178 disable while sending, and restore the firmware's values if the printer rejects the change
+
+################################end of entry################################
+
+################################2026-11-28 intensivecarebear80 mmu/u1-auto-refill################################
+
+## MMU / AMS on a Snapmaker U1: Auto-refill switches instead of "Runout to"
+
+On a Snapmaker U1, a lane's menu now shows an "Auto-refill" tick box and an "Allow different colours" tick box (greyed out while Auto-refill is off) in place of the "Runout to" menu. They show the firmware's current setting and change it with `SET_PRINT_PREFERENCES AUTO_REPLENISH_FILAMENT` and `REPLENISH_IGNORE_COLOR`; the setting is the same for every lane. Other AFC printers keep "Runout to". *Why:* the U1's AFC Lite has no `SET_RUNOUT`, so picking a lane under "Runout to" did nothing; the U1 instead switches to another toolhead loaded with the same filament.
+
+Lines changed:
+- `panels/control/mmu/mmu.js` — 81–83 the Auto-refill tick boxes when the printer reports `refill`, otherwise "Runout to"; 161–163 send the setting when a tick box changes
+
+################################end of entry################################
+
 ################################2026-11-26 sterling m cameras/overlay-see-through################################
 
 ## Settings → Theme: how see-through the camera overlay is

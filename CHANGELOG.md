@@ -2,6 +2,17 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-11-29 intensivecarebear80 camera/overlay-chamber################################
+
+## Chamber temperature on the camera overlay
+
+The camera overlay's temperatures now include **Chamber** under Nozzle and Bed when the printer has a chamber sensor (on a Snapmaker U1, its cavity sensor), with its target when the chamber is heated or fan-controlled. Printers without one show Nozzle and Bed as before. Needs the printer-buddy change "The printer view includes the chamber temperature". *Why:* to see the enclosure temperature on the camera while printing.
+
+Lines changed:
+- `index.html` — 219–220 hide the row when there's no sensor and keep the labels lined up when it shows; 238 the same on narrow screens; 1299 the Chamber row; 1313–1315 fill it in
+
+################################end of entry################################
+
 ################################2026-11-28 intensivecarebear80 themes/background-video-clean################################
 
 ## Background video replaces the theme's animated background

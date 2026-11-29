@@ -2,14 +2,18 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
-################################2026-11-28 intensivecarebear80 control/active-nozzle################################
+################################2026-11-29 intensivecarebear80 mmu/refill-undo-on-reject################################
 
-## Nozzle Set, Off and presets act on the nozzle in use
+## Auto-refill boxes go back to the printer's setting when it rejects a change
 
-The simple control view's Nozzle "Set" and "Off" buttons and the temperature presets now set the active extruder, the nozzle the "Nozzle" reading shows, instead of always the first one. *Why:* with the core's `nozzle` now following the active extruder, the buttons had to match it; on a Snapmaker U1 printing with T3 they heated T0.
+When the printer rejects an Auto-refill or Allow different colours change, both boxes now go back to what the firmware last reported, instead of keeping a setting the firmware didn't take. Each box is greyed out while its change is being sent, and Allow different colours stays enabled only while Auto-refill is actually on. To make that possible, the page's shared `gcode()` now resolves `true` when the printer accepted the script and `false` when it didn't (still showing why); callers that ignore the result behave as before. *Why:* a box showing Auto-refill on while the firmware had it off could start a print without refill (found by CodeRabbit).
 
 Lines changed:
-- `index.html` — 1550–1551 `activeExt()`; 1552, 1554 Set and Off use it; 1558 presets use it
+- `index.html` — 1537–1542 `gcode()` resolves true or false
+- `panels/control/mmu/mmu.js` — 161–178 disable while sending, and restore the firmware's values if the printer rejects the change
+
+################################end of entry################################
+
 
 ################################end of entry################################
 

@@ -2,6 +2,18 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-11-29 intensivecarebear80 mmu/refill-undo-on-reject################################
+
+## Auto-refill boxes go back to the printer's setting when it rejects a change
+
+When the printer rejects an Auto-refill or Allow different colours change, both boxes now go back to what the firmware last reported, instead of keeping a setting the firmware didn't take. Each box is greyed out while its change is being sent, and Allow different colours stays enabled only while Auto-refill is actually on. To make that possible, the page's shared `gcode()` now resolves `true` when the printer accepted the script and `false` when it didn't (still showing why); callers that ignore the result behave as before. *Why:* a box showing Auto-refill on while the firmware had it off could start a print without refill (found by CodeRabbit).
+
+Lines changed:
+- `index.html` — 1537–1542 `gcode()` resolves true or false
+- `panels/control/mmu/mmu.js` — 161–178 disable while sending, and restore the firmware's values if the printer rejects the change
+
+################################end of entry################################
+
 ################################2026-11-28 intensivecarebear80 themes/fluidd-import-logo################################
 
 ## Settings → Theme: the Fluidd/Mainsail import leaves the logo out unless asked
@@ -13,15 +25,6 @@ Lines changed:
 
 ################################end of entry################################
 
-################################2026-11-28 intensivecarebear80 themes/fluidd-import################################
-
-## Settings → Theme: import the theme from a printer's Fluidd or Mainsail
-
-Under the theme list, "Or use the theme from a printer's Fluidd / Mainsail on <printer>" with an Import button (Klipper printers only) asks the box to import and translate that printer's theme, then applies it on every device, switches to its dark or light mode, and says what came across: how many page backgrounds, overlays, animations, panel and bar styles, button styles, title styles and fonts were kept, how many files were copied and how many rules were left out. The "Using …" line shows the imported theme's name. *Why:* reuse a Fluidd or Mainsail theme without packaging it for the theme list. Needs the core's `/api/printers/{id}/theme/import`.
-
-Lines changed:
-- `core/extras/theme.js` — 63–66 the import row and its report line; 77 the "Using …" line uses the theme's name; 107–136 list printers, import, apply and report
-- `core/extras/extras.css` — 58–59 the import row's styles
 
 ################################end of entry################################
 

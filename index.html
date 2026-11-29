@@ -1152,8 +1152,12 @@ function setupCamBox(box, img, p, sel) {
     g.hidden = !live;
   }
   let sw = box.querySelector(".camsw");
-  if (cams.length < 2 || !live) { sw?.remove(); return; }
-  if (!sw) { sw = document.createElement("div"); sw.className = "camsw"; sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "Camera"); box.append(sw); }
+  if (cams.length < 2 || !live) { sw?.remove(); box.style.removeProperty("--pb-camsw-h"); return; }
+  if (!sw) {
+    sw = document.createElement("div"); sw.className = "camsw"; sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "Camera"); box.append(sw);
+    // tell the box how tall the picker is, so things placed under it (the camera panel's edit button) can follow
+    new ResizeObserver(() => { if (sw.isConnected) box.style.setProperty("--pb-camsw-h", `${sw.offsetHeight + 6}px`); }).observe(sw);
+  }
   const key = `${p.id}:${cams.map(c => c.name).join("|")}:${sel}`;
   if (sw.dataset.key === key) return;
   sw.dataset.key = key;

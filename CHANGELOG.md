@@ -2,6 +2,18 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-11-29 intensivecarebear80 camera/edit-button-top-left################################
+
+## The camera panel's Cameras button sits under the camera picker
+
+The camera panel's **Cameras** (edit) button moves from the bottom right, where it covered the camera overlay, to the top left: under the fps readout, and under the camera picker when there is one. The page records the picker's height in `--pb-camsw-h` on the camera box, so the button follows it whatever the number of cameras. *Why:* at the bottom right it sat on top of the overlay's Stop button.
+
+Lines changed:
+- `index.html` — 1155–1160 clear `--pb-camsw-h` when there's no picker; set it from the picker's height as it changes
+- `panels/camera/camera/camera.css` — 19–20 the button's new place
+
+################################end of entry################################
+
 ################################2026-11-29 intensivecarebear80 camera/picker-vertical################################
 
 ## The camera picker stacks top left, under the fps readout

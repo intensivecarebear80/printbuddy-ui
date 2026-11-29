@@ -1611,10 +1611,11 @@ $("#conInput").onkeydown = e => {
 };
 for (const b of document.querySelectorAll("[data-cmd]")) b.onclick = () => conSend(b.dataset.cmd);
 let jogStep = 10, speedDragging = false;
+// Resolves true when the printer accepted the script, false when it didn't (after showing why), so a control can undo itself.
 async function gcode(script) {
-  const p = printers.get(pageId); if (!p) return;
-  try { await api(`/api/printers/${p.id}/gcode`, { method: "POST", body: JSON.stringify({ script }) }); }
-  catch (e) { toast(`${p.name}: ${e.message}`); }
+  const p = printers.get(pageId); if (!p) return false;
+  try { await api(`/api/printers/${p.id}/gcode`, { method: "POST", body: JSON.stringify({ script }) }); return true; }
+  catch (e) { toast(`${p.name}: ${e.message}`); return false; }
 }
 // Bambu / Elegoo controls: a plain action straight to the printer, no fake gcode. Klipper still uses gcode().
 function nativePrinter() { const k = printers.get(pageId)?.kind; return k === "bambu" || k === "elegoo"; }

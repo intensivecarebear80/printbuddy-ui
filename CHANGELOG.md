@@ -2,6 +2,17 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-11-29 intensivecarebear80 camera/dashboard-plain-camera################################
+
+## The dashboard's camera card is a plain camera
+
+On the dashboard the camera card no longer draws the overlay (state, progress, time, temperatures, speed and Stop), because the dashboard's own panels already show all of it. Full screen keeps the overlay, as do Quick View and the other camera views. *Why:* the overlay covered most of the small camera card while repeating what's on screen next to it.
+
+Lines changed:
+- `index.html` — 202–203 hide the overlay on the dashboard's camera card unless it's full screen
+
+################################end of entry################################
+
 ################################2026-11-29 intensivecarebear80 ai/answer-from-box################################
 
 ## Answer the AI from its red box

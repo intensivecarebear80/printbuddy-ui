@@ -2,14 +2,18 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
-################################2026-11-28 intensivecarebear80 thermals/nozzle-0################################
+################################2026-11-29 intensivecarebear80 mmu/refill-undo-on-reject################################
 
-## Thermals: "Nozzle 0" on printers with several nozzles
+## Auto-refill boxes go back to the printer's setting when it rejects a change
 
-With more than one nozzle the first is named "Nozzle 0", in line with Nozzle 1, 2… and the T0, T1… tools; a printer with one nozzle still shows "Extruder". The rows follow the core's new order (nozzles, bed, chamber, other heaters, other sensors such as stepper drivers). *Why:* on a Snapmaker U1 the list read "Extruder, Heater Bed, Cavity, Nozzle 1, Nozzle 2, Nozzle 3".
+When the printer rejects an Auto-refill or Allow different colours change, both boxes now go back to what the firmware last reported, instead of keeping a setting the firmware didn't take. Each box is greyed out while its change is being sent, and Allow different colours stays enabled only while Auto-refill is actually on. To make that possible, the page's shared `gcode()` now resolves `true` when the printer accepted the script and `false` when it didn't (still showing why); callers that ignore the result behave as before. *Why:* a box showing Auto-refill on while the firmware had it off could start a print without refill (found by CodeRabbit).
 
 Lines changed:
-- `panels/control/thermals/thermals.js` — 36–37 the first nozzle's name; 107 know the sensor order before naming the graph's lines
+- `index.html` — 1537–1542 `gcode()` resolves true or false
+- `panels/control/mmu/mmu.js` — 161–178 disable while sending, and restore the firmware's values if the printer rejects the change
+
+################################end of entry################################
+
 
 ################################end of entry################################
 

@@ -33,8 +33,8 @@ PB.panel("thermals", {
     const SPAN = cfg.span * 60 * 1000;
     let chart = null, series = {}, lastPush = 0, key = "", order = [], frozen = false;
     const hidden = new Set(PB.store.get("pb-thermals-hidden", []));
-    // with several nozzles the first is "Nozzle 0", in line with Nozzle 1, 2… and T0, T1…; a single one stays "Extruder"
-    const nameOf = s => s.id === "extruder" ? (order.some(id => /^extruder\d+$/.test(id)) ? "Nozzle 0" : "Extruder") : s.id === "heater_bed" ? "Heater Bed" : s.name;
+    const ohms = v => { const u = ["Ω", "kΩ", "MΩ", "GΩ"]; let i = 0; while (Math.abs(v) >= 1000 && i < u.length - 1) { v /= 1000; i++; } return `${v.toFixed(1)} ${u[i]}`; };
+    const nameOf = s =>s.id === "extruder" ? (order.some(id => /^extruder\d+$/.test(id)) ? "Nozzle 0" : "Extruder") : s.id === "heater_bed" ? "Heater Bed" : s.name;
     const ICONS = { flame: '<path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-4 3-5 0 2 1 3 2 3 0-4-1-5 0-9z"/>',
                     bed: '<rect x="3" y="15" width="18" height="4" rx="1"/><path d="M7 4c1 1-1 2 0 4M12 4c1 1-1 2 0 4M17 4c1 1-1 2 0 4"/>',
                     fan: '<circle cx="12" cy="12" r="2"/><path d="M12 10c0-4 1-7 4-7 2 0 2 3 0 5M14 12c4 0 7 1 7 4 0 2-3 2-5 0M12 14c0 4-1 7-4 7-2 0-2-3 0-5M10 12c-4 0-7-1-7-4 0-2 3-2 5 0"/>',
@@ -143,7 +143,11 @@ PB.panel("thermals", {
         }
         for (const s of list) {
           const row = body.querySelector(`tr[data-s="${CSS.escape(s.id)}"]`); if (!row) continue;
-          row.querySelector("[data-f=now]").textContent = !live ? "—" : s.temp != null ? `${s.temp.toFixed(1)}°C${s.target != null ? " /" : ""}` : "—";
+          const nowEl = row.querySelector("[data-f=now]");
+          nowEl.textContent = !live ? "—" : s.temp != null ? `${s.temp.toFixed(1)}°C${s.target != null ? " /" : ""}` : "—";
+          const env = !live ? [] : [s.humidity != null && `${s.humidity.toFixed(1)} %`, s.pressure != null && `${s.pressure.toFixed(1)} hPa`,
+            s.gas != null && (s.gas_voc ? `VOC ${Math.round(s.gas)}` : ohms(s.gas))].filter(Boolean);
+          for (const v of env) { const sm = document.createElement("small"); sm.className = "pb-muted"; sm.textContent = v; nowEl.append(document.createElement("br"), sm); }
           row.querySelector("[data-f=pw]").textContent = live && s.kind === "heater" && s.power != null ? `${Math.round(s.power * 100)}%` : "";
           const inp = row.querySelector("input");
           if (inp) { if (document.activeElement !== inp) inp.placeholder = s.target ? `${Math.round(s.target)}` : "0"; inp.disabled = !live || isBasic(); }

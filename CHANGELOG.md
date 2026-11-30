@@ -2,6 +2,28 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-11-29 sterling m thermals/humidity-pressure-gas################################
+
+## Thermals: humidity, pressure and gas under a sensor's temperature
+
+A temperature sensor with a humidity, pressure or gas reading (AHT10/1x/2x/3x, BME280, HTU21D, SHT3x, SGP40…) now shows each one on its own small line under the temperature: humidity in %, pressure in hPa, and gas as a VOC index on an SGP40 or as a resistance (Ω, kΩ, MΩ) on the others. *Why:* Fluidd and Mainsail show these too, and Printer Buddy only showed the temperature.
+
+Lines changed:
+- `panels/control/thermals/thermals.js` — 36 format a resistance; 146–150 the extra lines under the temperature
+
+################################end of entry################################
+
+################################2026-11-29 intensivecarebear80 thermals/nozzle-0################################
+
+## Thermals: "Nozzle 0" on printers with several nozzles
+
+With more than one nozzle the first is named "Nozzle 0", in line with Nozzle 1, 2… and the T0, T1… tools; a printer with one nozzle still shows "Extruder". The rows follow the core's new order (nozzles, bed, chamber, other heaters, other sensors such as stepper drivers). *Why:* on a Snapmaker U1 the list read "Extruder, Heater Bed, Cavity, Nozzle 1, Nozzle 2, Nozzle 3".
+
+Lines changed:
+- `panels/control/thermals/thermals.js` — 36 the first nozzle's name; 106 know the sensor order before naming the graph's lines
+
+################################end of entry################################
+
 ################################2026-11-29 intensivecarebear80 mmu/refill-undo-on-reject################################
 
 ## Auto-refill boxes go back to the printer's setting when it rejects a change

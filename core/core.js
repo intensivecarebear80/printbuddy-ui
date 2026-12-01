@@ -119,6 +119,51 @@ window.PB = (() => {
     const share = changed / A.length, limit = { low: .12, medium: .07, high: .04 }[plateOpts(pid).sens] || .07;
     return { empty: share < limit, changed: share };
   }
+  // Filament check before a print: what the sliced file needs from each tool (type and grams, from Moonraker's metadata)
+  // against what's loaded (MMU/AFC lanes, or the printer's per-nozzle materials) and the grams left on each spool.
+  const famOf = t => String(t || "").toUpperCase().replace(/[^A-Z0-9+]+/g, " ").trim();
+  const sameType = (want, have) => {
+    const w = famOf(want).split(" ")[0], h = famOf(have);
+    return !w || !h || h.split(" ").includes(w) || w.split(" ").includes(h.split(" ")[0]);
+  };
+  function filamentCheck(p, m) {
+    if (!m) return null;
+    const types = String(m.filament_type || "").split(";").map(x => x.trim());
+    const grams = Array.isArray(m.filament_weights) ? m.filament_weights : [];
+    let tools = Array.isArray(m.referenced_tools) && m.referenced_tools.length ? m.referenced_tools
+      : types.map((t, i) => (t || (grams[i] || 0) > 0) ? i : -1).filter(i => i >= 0);
+    if (tools.length > 1 || grams.length > 1) tools = tools.filter(i => !grams.length || (grams[i] || 0) > 0 || !(i in grams));
+    if (!tools.length) return null;
+    const gates = p.mmu?.gates || [], mats = p.materials || [];
+    const loaded = i => {
+      const g = gates.find(x => String(x.map || "").toUpperCase() === `T${i}`) || (gates.length > i && !gates.some(x => x.map) ? gates[i] : null);
+      if (g) return { type: g.material, name: g.name, grams: g.grams, empty: !g.status && !g.load && !g.prep, label: g.label };
+      const mt = mats.find(x => x.index === i);
+      return mt ? { type: mt.type, name: mt.vendor, grams: null, empty: !mt.type } : null;
+    };
+    let level = "ok"; const rows = [];
+    for (const i of tools) {
+      const want = types[i] || types[0] || "", need = typeof grams[i] === "number" ? grams[i] : null, have = loaded(i);
+      const bits = [`<b>T${i}</b>`, esc(want || "filament"), need != null && `needs ${need.toFixed(1)} g`].filter(Boolean);
+      let note = "", bad = "";
+      if (!have) note = "nothing reported loaded";
+      else if (have.empty) bad = "nothing loaded";
+      else {
+        if (want && have.type && !sameType(want, have.type)) bad = `slice says ${esc(want)}, ${esc(have.type)} is loaded`;
+        if (need != null && typeof have.grams === "number") {
+          if (have.grams < need) bad = bad || `only ${Math.round(have.grams)} g left`;
+          else if (have.grams < need * 1.1 + 5) note = `${Math.round(have.grams)} g left — tight`;
+          else note = `${Math.round(have.grams)} g left`;
+        }
+        const what = have.name && have.type && famOf(have.name).includes(famOf(have.type)) ? have.name : [have.name, have.type].filter(Boolean).join(" ");
+        note = [esc(what), note].filter(Boolean).join(", ");
+      }
+      if (bad) level = "bad"; else if (/tight|nothing reported/.test(note) && level === "ok") level = "warn";
+      rows.push(`<div class="bd-filrow${bad ? " bad" : ""}">${bits.join(" · ")} — ${bad ? `<b>${bad}</b>` : note || "loaded"}</div>`);
+    }
+    const head = level === "bad" ? "<b>Check the filament before printing:</b>" : level === "warn" ? "<b>Filament: check these</b>" : "Filament looks right:";
+    return { level, html: head + rows.join("") };
+  }
   async function printFile(path) {
     const p = current(); if (!p) return;
     pdlg.innerHTML = `<h3>Start this print?</h3><div class="bd-pp"><img alt="" src="${thumbUrl(p.id, path)}"><div><b>${esc(path)}</b>
@@ -142,18 +187,35 @@ window.PB = (() => {
       pdlg.close();
       try {
         if (sel && sel.value !== String(spool ?? "")) await rpc("server.spoolman.post_spool_id", { spool_id: sel.value ? +sel.value : null });
+        const ph = opts.querySelector("[data-o=preheat]");
+        if (ph?.checked) {
+          await api(`/api/printers/${p.id}/preheat`, { method: "POST", body: JSON.stringify({ target: +ph.dataset.target, command: ph.dataset.command, file: path }) });
+          toast(`Preheating the chamber, then printing ${path}`);
+          return;
+        }
         await api(`/api/printers/${p.id}/files/print`, { method: "POST", body: JSON.stringify({ path, ...(tl ? { timelapse: tl.checked } : {}) }) });
         toast(`Started ${path}`);
       } catch (e) { toast(`${p.name}: ${e.message}`); }
     };
     pdlg.showModal();
+    const filBox = el("div", "bd-plate bd-filcheck"); filBox.hidden = true; plateBox.after(filBox);
     rpc("server.files.metadata", { filename: path }).then(m => {
       const bits = [m?.estimated_time && `about ${dur(m.estimated_time)}`, m?.filament_total && `${(m.filament_total / 1000).toFixed(1)} m filament`,
                     m?.filament_type, m?.layer_height && `${m.layer_height} mm layers`].filter(Boolean);
       pdlg.querySelector(".bd-ppmeta").textContent = bits.join(" · ");
+      const fc = filamentCheck(current() || p, m);
+      if (fc && pdlg.open) { filBox.hidden = false; filBox.className = `bd-plate bd-filcheck ${fc.level}`; filBox.innerHTML = fc.html; }
     }).catch(() => {});
     if (tlOn === null) { try { tlOn = !!(await api("/api/timelapse/settings")).enabled; } catch { tlOn = false; } }
     if (tlOn) opts.insertAdjacentHTML("beforeend", `<label class="bd-check"><input type="checkbox" data-o="tl" checked> Record a timelapse of this print</label>`);
+    // printers with a chamber sensor: heat the chamber first (the printer's own heat-up command), then start this file
+    if (p.chamber != null && !(p.preheat && ["heating", "finishing"].includes(p.preheat.phase))) {
+      try {
+        const ph = await api(`/api/printers/${p.id}/preheat`);
+        opts.insertAdjacentHTML("beforeend", `<label class="bd-check" title="Runs ${esc(ph.command)}, waits for the chamber, then starts the print. Change the command or target in Thermals → Preheat chamber.">
+          <input type="checkbox" data-o="preheat" data-target="${esc(ph.target)}" data-command="${esc(ph.command)}"> Preheat the chamber to ${esc(ph.target)}°C first</label>`);
+      } catch {}
+    }
     try {
       const st = await rpc("server.spoolman.status");
       if (!st?.spoolman_connected) return;

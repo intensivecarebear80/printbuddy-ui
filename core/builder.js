@@ -579,6 +579,7 @@
       if (rail) for (const [i, b] of [...rail.querySelectorAll("button:not(.bd-add):not(.bd-fold)")].entries()) b.setAttribute("aria-current", String(layout.tabs[i]?.id === id));
       for (const [i, s] of [...main.children].entries()) s.hidden = layout.tabs[i]?.id !== id;
       PB.shown(insts.get(id) || []);
+      if (rail) document.dispatchEvent(new CustomEvent("pb-tabchange", { detail: { id } }));   // per-tab background videos follow
     }
     function setEditing(on) { root.classList.toggle("bd-editing", on); preview = false; build(); }
     o.editBtn.onclick = () => setEditing(!editing());
@@ -589,6 +590,7 @@
       e.target.closest(".pb-card")?.scrollIntoView({ block: "start", behavior: "smooth" });
     });
     if (rail) PB.onRoute(p => { if (p) PB.shown(insts.get(active) || []); });
+    if (rail) { PB.pageTabs = () => layout.tabs.map(t => ({ id: t.id, name: t.name })); PB.pageTab = () => active; }
     build();
     api(o.url).then(r => { const l = clean(r.layout); if (l) { layout = l; build(); if (migrated) { migrated = false; save(); } } }).catch(() => {});
     return { build, showTab, setEditing };

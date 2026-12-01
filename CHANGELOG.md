@@ -2,6 +2,33 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-12-01 intensivecarebear80 print/filament-check-preheat-alerts-toolchanges-sound-backgrounds################################
+
+## Filament check, chamber preheat, temperature alerts, tool-change stats, a finish sound and backgrounds per tab or print state
+
+- **Filament check before a print**: the Start this print dialog compares what the file needs from each tool (Moonraker's `filament_type`, `filament_weights`, `referenced_tools`) with what's loaded (MMU/AFC lanes matched by their T mapping, or the printer's per-nozzle materials) and the grams left on each spool. It lists each tool used and warns, in red, on a type mismatch ("slice says ASA, PLA is loaded"), too little filament or an empty lane; amber when a spool is tight (within 10 % + 5 g) or a tool has nothing reported.
+- **Chamber preheat**: on printers with a chamber sensor, Thermals has a Preheat chamber button (target and the printer's own heat-up command, saved per printer; `{target}` in the command is replaced) and, while it runs, a progress bar from the starting temperature to the target with Stop waiting. The print dialog adds "Preheat the chamber to N°C first", which preheats and then starts the file.
+- **Temperature alerts**: Thermals → Alerts… edits per-sensor limits (over / under, only while printing), sent through the Notifications settings; the page shows a message when one fires or a preheat is ready.
+- **Tool-change stats**: the print status shows tool changes so far this print, the time in them and the purge; a print's History details add tool changes per tool, time in changes (average and longest) and purge.
+- **Finish sound**: Settings → Theme → Sound when a print finishes: upload a sound to the box, Play, Delete, and an "on this device" switch; it plays when a print finishes (browsers only play sound once the page has been clicked).
+- **Background per tab and per print state** (this device): Settings → Theme adds While printing and For a tab video links (same kinds of link as the background video, or `box` for the uploaded one). The open printer printing uses the "while printing" video, else the open tab's own, else the default.
+- The page announces print events (`pb-printevent`) and tab changes (`pb-tabchange`) for extras, and exposes the page's tabs (`PB.pageTabs()`, `PB.pageTab()`) and printers (`window.pbPrinters()`).
+
+*Why:* to catch the wrong or too-little filament before a print, warm an enclosure before printing, hear about hot drivers or a cooling chamber, tune tool-change purges, and make the dashboard your own.
+
+Lines changed:
+- `core/core.js` — 122–167 `filamentCheck()`; 191–196 preheat then print; 202, 207–208, 212–219 the check's box and the preheat option in the print dialog
+- `core/builder.js` — 582 announce tab changes; 593 `PB.pageTabs()` and `PB.pageTab()`
+- `core/extras/theme.js` — 30, 44–53, 55, 80–87 the background chosen by print state and tab, the finish sound; 125 the sound's name from the box; 148–154 the While printing, For a tab and sound rows; 292–331 their controls
+- `index.html` — 1242 `window.pbPrinters()`; 1249–1252 announce print events, messages for temperature alerts and preheat
+- `panels/control/thermals/thermals.js` — 24–27 the Preheat and Alerts buttons and the preheat bar; 103–177 the preheat dialog and progress, and the alerts dialog; 199 update the preheat bar; 246 remove the dialog with the panel
+- `panels/control/thermals/thermals.css` — 51–68 their look
+- `panels/print/status/status.js` — 41 the Tool changes row; 162–165 fill it
+- `panels/print/history/details.js` — 37–46 a print's tool-change stats
+- `styles/builder.css` — 369–370 the filament check's rows
+
+################################end of entry################################
+
 ################################2026-12-01 intensivecarebear80 layout/sidebar-links################################
 
 ## Custom links in the side bar

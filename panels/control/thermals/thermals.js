@@ -21,7 +21,10 @@ PB.panel("thermals", {
     { k: "height", label: "Chart height", type: "select", def: "auto", options: [["auto", "Like Fluidd (260, or 180 on phones)"], [120, "Small"], [180, "Medium"], [260, "Tall"], [360, "Taller"]] },
   ],
   create(host, cfg) {
-    host.innerHTML = `<table class="pb-temps"><thead><tr><th>Name</th><th class="r">Power</th><th class="r">Actual</th><th class="r">Target</th></tr></thead><tbody></tbody></table>
+    host.innerHTML = `<div class="pb-thx"><div class="pb-thx-btns"><button type="button" data-a="preheat" hidden>Preheat chamber</button>
+        <button type="button" data-a="alerts" title="Get a notification when a temperature goes over or under a limit">Alerts…</button></div>
+        <div class="pb-preheat" hidden><div class="pb-preheat-txt"></div><div class="pb-preheat-bar"><i></i></div><button type="button" data-a="phstop">Stop waiting</button></div></div>
+      <table class="pb-temps"><thead><tr><th>Name</th><th class="r">Power</th><th class="r">Actual</th><th class="r">Target</th></tr></thead><tbody></tbody></table>
       <div class="pb-pres adv"></div>
       <div class="pb-chart"></div>`;
     const body = host.querySelector("tbody"), chartEl = host.querySelector(".pb-chart");
@@ -97,6 +100,81 @@ PB.panel("thermals", {
       ? `SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=${s.id.slice(16)} TARGET=${v}`
       : `SET_HEATER_TEMPERATURE HEATER=${s.id.startsWith("heater_generic ") ? s.id.slice(15) : s.id} TARGET=${v}`;
     const presets = PB.parts.thermalsPresets(host, cmd);
+    // ---- chamber preheat: runs the printer's own heat-up command (CHAMBER_HEAT by default), shows progress to the target ----
+    const phBtn = host.querySelector("[data-a=preheat]"), phBox = host.querySelector(".pb-preheat");
+    const dlg = PB.el("dialog", "bd-lib pb-xd pb-thdlg"); document.body.append(dlg);
+    const PHASE = { heating: "Heating the chamber", finishing: "Chamber at target, waiting for the heat-up command to finish", ready: "Chamber ready",
+                    printing: "Chamber ready, print started", failed: "Preheat failed" };
+    phBtn.onclick = async () => {
+      const p = PB.current(); if (!p) return;
+      let cfgp = { command: "CHAMBER_HEAT", target: 50 };
+      try { cfgp = await api(`/api/printers/${p.id}/preheat`); } catch {}
+      dlg.innerHTML = `<h3>Preheat the chamber</h3>
+        <label class="pb-thf">Target <span><input type="number" min="20" max="120" step="1" data-f="target" value="${esc(cfgp.target)}"> °C</span></label>
+        <label class="pb-thf">Command <input type="text" data-f="command" value="${esc(cfgp.command)}" spellcheck="false"></label>
+        <p class="pb-muted">Your printer's own heat-up macro, sent as typed. <code>{target}</code> is replaced by the target, e.g. <code>CHAMBER_HEAT CHAMBER={target}</code>.
+        Printer Buddy then waits until the chamber reaches the target and the command has finished.</p>
+        <div class="bd-libfoot"><button type="button" data-a="no">Cancel</button><button type="button" class="bd-primary" data-a="ok">Preheat</button></div>`;
+      dlg.querySelector("[data-a=no]").onclick = () => dlg.close();
+      dlg.querySelector("[data-a=ok]").onclick = async () => {
+        const target = +dlg.querySelector("[data-f=target]").value, command = dlg.querySelector("[data-f=command]").value.trim();
+        try { await api(`/api/printers/${p.id}/preheat`, { method: "POST", body: JSON.stringify({ target, command }) }); dlg.close(); }
+        catch (e) { toast(e.message); }
+      };
+      dlg.showModal();
+    };
+    host.querySelector("[data-a=phstop]").onclick = async () => {
+      const p = PB.current(); if (!p) return;
+      try { await api(`/api/printers/${p.id}/preheat`, { method: "DELETE" }); } catch (e) { toast(e.message); }
+    };
+    const showPreheat = p => {
+      phBtn.hidden = p.chamber == null || !!(p.preheat && ["heating", "finishing"].includes(p.preheat.phase));
+      const ph = p.preheat; phBox.hidden = !ph;
+      if (!ph) return;
+      const span = Math.max(1, ph.target - ph.start), done = Math.max(0, Math.min(1, ((p.chamber ?? ph.start) - ph.start) / span));
+      const mins = Math.round((Date.now() / 1000 - ph.since) / 60);
+      phBox.querySelector(".pb-preheat-txt").innerHTML = `<b>${PHASE[ph.phase] || ph.phase}</b> · ${p.chamber != null ? `${p.chamber.toFixed(1)}` : "?"} / ${ph.target}°C · ${mins} min`
+        + (ph.file ? ` · then prints ${esc(ph.file)}` : "") + (ph.error ? `<br><span class="pb-bad">${esc(ph.error)}</span>` : "");
+      phBox.querySelector(".pb-preheat-bar i").style.width = `${Math.round((ph.phase === "heating" ? done : 1) * 100)}%`;
+      const busy = ["heating", "finishing"].includes(ph.phase), stop = phBox.querySelector("[data-a=phstop]");
+      stop.hidden = false; stop.textContent = busy ? "Stop waiting" : "Close";
+      stop.title = busy ? "Stop waiting (a heat-up command already running on the printer carries on)" : "";
+    };
+    // ---- temperature alerts: a notification when a sensor goes over or under a limit ----
+    host.querySelector("[data-a=alerts]").onclick = async () => {
+      const p = PB.current(); if (!p) return;
+      let data;
+      try { data = await api(`/api/printers/${p.id}/temp-alerts`); } catch (e) { toast(e.message); return; }
+      const opts = sel => data.sensors.map(x => `<option value="${esc(x.id)}"${x.id === sel ? " selected" : ""}>${esc(x.name)}</option>`).join("");
+      const row = (r = {}) => `<div class="pb-alrow"><select data-f="sensor">${opts(r.sensor)}</select>
+        <label>over <input type="number" data-f="above" step="1" value="${r.above ?? ""}" placeholder="—">°C</label>
+        <label>under <input type="number" data-f="below" step="1" value="${r.below ?? ""}" placeholder="—">°C</label>
+        <label class="bd-check"><input type="checkbox" data-f="printing"${r.printing ? " checked" : ""}> only while printing</label>
+        <button type="button" data-a="del" title="Remove this alert">✕</button></div>`;
+      dlg.innerHTML = `<h3>Temperature alerts</h3><p class="pb-muted">Sends a notification (your Notifications settings) and shows a message here when a sensor goes
+        over or under its limit. Once per crossing; it can alert again after it's been 2°C back inside. "Under" limits on a print wait 10 minutes,
+        so a chamber still warming up doesn't trigger it.</p>
+        <div class="pb-alrows">${(data.rules.length ? data.rules : []).map(row).join("")}</div>
+        <button type="button" data-a="add">Add an alert</button>
+        <div class="bd-libfoot"><button type="button" data-a="no">Cancel</button><button type="button" class="bd-primary" data-a="ok">Save</button></div>`;
+      const rows = dlg.querySelector(".pb-alrows");
+      const wire = () => { for (const b of rows.querySelectorAll("[data-a=del]")) b.onclick = () => b.parentElement.remove(); };
+      wire();
+      dlg.querySelector("[data-a=add]").onclick = () => {
+        const x = data.sensors.find(s => s.id.startsWith("tmc")) || data.sensors[0];
+        rows.insertAdjacentHTML("beforeend", row({ sensor: x?.id, above: x?.id.startsWith("tmc") ? 80 : undefined })); wire();
+      };
+      dlg.querySelector("[data-a=no]").onclick = () => dlg.close();
+      dlg.querySelector("[data-a=ok]").onclick = async () => {
+        const num = v => v === "" ? null : +v;
+        const rules = [...rows.querySelectorAll(".pb-alrow")].map(r => ({ sensor: r.querySelector("[data-f=sensor]").value,
+          above: num(r.querySelector("[data-f=above]").value), below: num(r.querySelector("[data-f=below]").value),
+          printing: r.querySelector("[data-f=printing]").checked })).filter(r => r.above != null || r.below != null);
+        try { await api(`/api/printers/${p.id}/temp-alerts`, { method: "PUT", body: JSON.stringify({ rules }) }); dlg.close(); toast("Temperature alerts saved"); }
+        catch (e) { toast(e.message); }
+      };
+      dlg.showModal();
+    };
     return {
       async open(id) {
         series = {}; lastPush = 0; key = "";
@@ -118,6 +196,7 @@ PB.panel("thermals", {
       shown() { chart?.resize(); },
       update(p) {
         const list = (p.sensors || []).filter(s => s.kind !== "fan"), live = p.connection === "online" && p.klippy_state === "ready";
+        showPreheat(p);
         const k = list.map(s => s.id).join("|");
         if (k !== key) {
           key = k; order = list.map(s => s.id);
@@ -164,7 +243,7 @@ PB.panel("thermals", {
         }
         if (chartEl.offsetParent) draw();
       },
-      destroy() { chart?.dispose(); presets.destroy(); },
+      destroy() { chart?.dispose(); presets.destroy(); dlg.remove(); },
     };
   },
 });

@@ -1239,13 +1239,17 @@ function connectEvents() {
       serverStarted = started;
     } catch {}
   };
+  window.pbPrinters = () => [...printers.values()];   // for extras that run outside this script (theme backgrounds)
   es.addEventListener("snapshot", e => { printers.clear(); for (const p of JSON.parse(e.data)) printers.set(p.id, p); render(); route(); });
   es.addEventListener("printer", e => { const p = JSON.parse(e.data); printers.set(p.id, p); render(); });
   es.addEventListener("gcode", e => { const d = JSON.parse(e.data); conAdd(d.id, d.line.startsWith("!!") ? "err" : "resp", d.line); });
   es.addEventListener("removed", e => { printers.delete(JSON.parse(e.data).id); render(); });
   es.addEventListener("event", e => {
     const d = JSON.parse(e.data);
+    document.dispatchEvent(new CustomEvent("pb-printevent", { detail: d }));   // the finish sound and print-state backgrounds listen
     if (d.event === "progress") return;
+    if (d.event === "temp_alert") { toast(`${d.name}: ${d.sensor} at ${Math.round(d.temp)}°C (${d.kind === "above" ? "over" : "under"} ${d.limit}°C)`); return; }
+    if (d.event === "preheat_ready") { toast(`${d.name}: chamber at ${d.target}°C`); return; }
     if (d.event === "ai_failure") {
       toast(`${d.name}: possible ${d.label.replace("_", " ")} (${Math.round(d.score * 100)}%)${d.paused ? " — print paused" : ""}`);
       return;

@@ -58,6 +58,7 @@ html:not([data-theme="light"]) body { background: #121214; }
   :is(#page, #home).bd .bd-rail button span { display: none; }
 }
 :is(#page, #home).bd .bd-rail .bd-add { color: var(--orange); }
+.bd-rail .bd-railsep { flex: none; height: 1px; margin: 6px 8px; background: var(--bd-line); }
 .bd-rail.bd-compact { width: 60px; }
 :is(#page, #home).bd .bd-rail.bd-compact button { justify-content: center; padding: 0; }
 :is(#page, #home).bd .bd-rail.bd-compact button span { display: none; }

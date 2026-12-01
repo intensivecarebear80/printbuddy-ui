@@ -98,6 +98,16 @@
 
     let migrated = false, layout = null, active = PB.store.get(o.tabKey, o.base.tabs[0].id), saveTimer = null, preview = false;
     const insts = new Map();
+    // a link may go to any web page (another printer, a wiki, a shop); only http(s), so a link can't run script or open local files
+    const linkOk = u => { try { return ["http:", "https:"].includes(new URL(u, location.href).protocol); } catch { return false; } };
+    const LINK_IC = '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>';
+    const askLink = (k = {}) => {
+      const name = prompt("Name for the link (shown in the side bar):", k.name || ""); if (name === null) return null;
+      let url = prompt("Web address it opens (http:// or https://):", k.url || "https://"); if (url === null) return null;
+      url = url.trim(); if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = "https://" + url;
+      if (!linkOk(url)) { toast("That isn't a web address (it needs to start with http:// or https://)"); return null; }
+      return { name: (name.trim() || new URL(url, location.href).hostname).slice(0, 30), url };
+    };
     const clean = l => {
       if (!l || !Array.isArray(l.tabs) || !l.tabs.length) return null;
       l.tabs = l.tabs.filter(t => t && t.id && Array.isArray(t.rows)).map(t => ({
@@ -109,6 +119,9 @@
         phone: Array.isArray(t.phone) ? t.phone.map(String) : [],
       }));
       if (!l.tabs.length) return null;
+      // custom links under the tabs: a name and an http(s) address each, up to 30
+      l.links = (Array.isArray(l.links) ? l.links : []).filter(k => k && typeof k.url === "string" && linkOk(k.url)).slice(0, 30)
+        .map(k => ({ name: String(k.name || "Link").slice(0, 30), url: k.url.trim() }));
       const OLD = ["toolhead", "zoffset", "extruder"], all = l.tabs.flatMap(t => t.rows.flatMap(r => r.cols.flat()));
       if (all.some(it => OLD.includes(it.t))) {
         const keep = (all.find(it => it.t === "toolhead") || {}).o || {}, gone = new Set();
@@ -361,6 +374,24 @@
           }
           return b;
         }));
+        const links = layout.links || [];
+        if (links.length || editing()) rail.append(el("div", "bd-railsep"));
+        for (const [i, k] of links.entries()) {
+          const b = el("button", "bd-link", `${icon(LINK_IC)}<span>${esc(k.name)}</span>`);
+          b.type = "button"; b.title = editing() ? `Edit or remove "${k.name}"` : `${k.name} (${k.url}) opens in a new tab`;
+          b.onclick = () => {
+            if (!editing()) { window.open(k.url, "_blank", "noopener,noreferrer"); return; }
+            if (confirm(`Remove the link "${k.name}"?\n\nOK removes it, Cancel lets you edit it.`)) { links.splice(i, 1); changed(); return; }
+            const n = askLink(k); if (n) { links[i] = n; changed(); }
+          };
+          rail.append(b);
+        }
+        if (editing()) {
+          const addLink = el("button", "bd-add bd-addlink", `${icon('<path d="M12 5v14M5 12h14"/>')}<span>Add link</span>`);
+          addLink.type = "button"; addLink.title = "Add a link to any web page to the side bar";
+          addLink.onclick = () => { const n = askLink(); if (n) { layout.links = [...links, n]; changed(); } };
+          rail.append(addLink);
+        }
         const fold = el("button", "bd-fold"); fold.type = "button";
         const setFold = compact => {
           rail.classList.toggle("bd-compact", compact);

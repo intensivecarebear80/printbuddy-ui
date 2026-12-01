@@ -27,7 +27,7 @@
     const list = (yt && t.match(/[?&]list=([A-Za-z0-9_-]{10,64})(?![A-Za-z0-9_-])/))?.[1] || null;
     return v || list ? { v, list } : null;
   };
-  let bgvid = PB.store.get("pb-bgvid", ""), bgdim = PB.store.get("pb-bgdim", 40), boxvid = null, boxHook = () => {};
+  let bgvid = PB.store.get("pb-bgvid", ""), bgdim = PB.store.get("pb-bgdim", 40), boxvid = null, boxHook = () => {}, soundHook = () => {};
   const vidSrc = u => {
     const t = String(u || "").trim();
     if (!t) return null;
@@ -41,8 +41,20 @@
     if (/\.(mp4|webm|ogv|ogg|mov|m4v|m3u8)$/i.test(url.pathname)) return { kind: "file", key: `f:${url.href}`, url: url.href };
     return { kind: "page", key: `p:${url.href}`, url: url.href };
   };
+  // Background per tab and per print state (this device): a "while printing" video wins, then the open tab's own, then the default.
+  let bgrules = PB.store.get("pb-bgrules", {}) || {};
+  if (typeof bgrules !== "object") bgrules = {};
+  // the printer whose page is open; on the home page, any printer (window.printers is index.html's live list)
+  const busy = () => {
+    const cur = PB.current?.();
+    if (cur) return cur.state === "printing";
+    const all = window.pbPrinters?.() || [];
+    return all.some(p => p.state === "printing");
+  };
+  const curTab = () => typeof pageId !== "undefined" && pageId != null && PB.pageTab ? PB.pageTab() : null;
+  const effective = () => (bgrules.printing && busy() ? bgrules.printing : null) || (bgrules.tabs || {})[curTab()] || bgvid;
   const vidLayer = () => {
-    const src = vidSrc(bgvid); let v = document.querySelector(".pb-bgvid");
+    const src = vidSrc(effective()); let v = document.querySelector(".pb-bgvid");
     document.documentElement.classList.toggle("pb-hasvid", !!src);
     if (!src) { v?.remove(); return; }
     if (!v) { v = el("div", "pb-bgvid"); v.setAttribute("aria-hidden", "true"); document.body.prepend(v); }
@@ -67,6 +79,14 @@
     v.style.setProperty("--pb-bgdim", String(bgdim / 100));
   };
   vidLayer();
+  document.addEventListener("pb-tabchange", vidLayer);
+  PB.onRoute?.(() => vidLayer());
+  let lastBusy = null;
+  setInterval(() => { const b = busy(); if (b !== lastBusy) { lastBusy = b; if (bgrules.printing) vidLayer(); } }, 3000);
+  // A sound when a print finishes: uploaded once to the box, played on each device that has it switched on.
+  let sound = null, soundOn = PB.store.get("pb-sound-on", true);
+  const playSound = () => { if (!sound) return null; const a = new Audio(`/api/ui/sound?v=${encodeURIComponent(sound)}`); return a.play(); };
+  document.addEventListener("pb-printevent", e => { if (e.detail?.event === "finished" && soundOn) playSound()?.catch(() => {}); });
   const style = el("style"); document.head.append(style);
   const sheet = el("link"); sheet.rel = "stylesheet";
   const imp = decls => decls.split(";").filter(d => d.trim()).map(d => `${d.trim()} !important`).join("; ");
@@ -104,7 +124,7 @@
       bgl.style.backgroundImage = `url("${logoSrc}")`;
     } else bgl?.remove();
   }
-  api("/api/ui/theme").then(r => { theme = r.theme || {}; mine = r.logo || null; boxvid = r.bgvideo || null; use(); shown(); vidLayer(); boxHook(); }).catch(() => {});
+  api("/api/ui/theme").then(r => { theme = r.theme || {}; mine = r.logo || null; boxvid = r.bgvideo || null; sound = r.sound || null; use(); shown(); vidLayer(); boxHook(); soundHook(); }).catch(() => {});
 
   const look = document.querySelector('.pb-settings [data-body="look"]'); if (!look) return;
   const box = el("div", "pb-thm", `<h4>Themes</h4>
@@ -127,6 +147,13 @@
     <div class="pb-thmrow pb-thmvidup"><span>Or a video file</span><span class="pb-muted" data-t="vid-box"></span><span class="bd-sp"></span>
       <button type="button" data-t="vid-up">Upload from this device…</button><button type="button" data-t="vid-usebox">Use it</button><button type="button" data-t="vid-del">Delete</button>
       <input type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime,video/x-m4v,.mp4,.webm,.ogv,.mov,.m4v" hidden></div>
+    <div class="pb-thmrow pb-thmvidp"><span>While printing</span><input type="url" placeholder="Link, or box for the uploaded video" value="${esc(bgrules.printing || "")}" aria-label="Background video while printing"><button type="button" data-t="vp-use">Use</button><button type="button" data-t="vp-off">Off</button></div>
+    <div class="pb-thmrow pb-thmvidt"><span>For a tab</span><select data-t="vt-tab"></select><input type="url" placeholder="Link, or box for the uploaded video" aria-label="Background video for this tab"><button type="button" data-t="vt-use">Use</button><button type="button" data-t="vt-off">Off</button></div>
+    <p class="pb-muted pb-thmvidtl"></p>
+    <div class="pb-thmrow pb-thmsound"><span>Sound when a print finishes</span><span class="pb-muted" data-t="snd-now"></span><span class="bd-sp"></span>
+      <label class="bd-check"><input type="checkbox" data-t="snd-on"${soundOn ? " checked" : ""}> on this device</label>
+      <button type="button" data-t="snd-up">Upload a sound…</button><button type="button" data-t="snd-play">Play</button><button type="button" data-t="snd-del">Delete</button>
+      <input type="file" accept="audio/*" hidden></div>
     <label class="pb-thmcam pb-thmdim">Video dimming <input type="range" min="0" max="90" step="1" value="${bgdim}"> <span>${bgdim}%</span></label>
     <p class="pb-muted">The video plays muted and looped behind the dashboard; each device picks its own. A link can be a YouTube video or playlist (played through YouTube's privacy-enhanced player), a Vimeo video, a video file (MP4, WebM, MOV…) online or on your network, or another site's embed link. An uploaded file is kept on the box, up to 500 MB, so any device can use it. Some sites don't let their videos play inside other pages, and another site's embed may play with sound.</p>`);
   look.append(box);
@@ -264,6 +291,46 @@
   q(".pb-thmdim input").oninput = e => {
     bgdim = +e.target.value; PB.store.set("pb-bgdim", bgdim); q(".pb-thmdim span").textContent = `${bgdim}%`; vidLayer();
   };
+  // per print state and per tab (this device); the same kinds of link as above, or "box" for the uploaded video
+  const okLink = v => !v || v === "box" || !!vidSrc(v);
+  const saveRules = msg => { PB.store.set("pb-bgrules", bgrules); vidLayer(); tabList(); if (msg) toast(msg); };
+  const vp = q(".pb-thmvidp input");
+  q("[data-t=vp-use]").onclick = () => { const v = vp.value.trim(); if (!okLink(v)) return toast("That link isn't a video Printer Buddy can play"); bgrules.printing = v || undefined; saveRules(v ? "Background while printing set" : null); };
+  q("[data-t=vp-off]").onclick = () => { vp.value = ""; delete bgrules.printing; saveRules("Background while printing off"); };
+  const tsel = q("[data-t=vt-tab]"), tin = q(".pb-thmvidt input");
+  const tabList = () => {
+    const tabs = PB.pageTabs ? PB.pageTabs() : [], cur = tsel.value;
+    tsel.innerHTML = tabs.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("") || `<option value="">Open a printer first</option>`;
+    if (tabs.some(t => t.id === cur)) tsel.value = cur;
+    tin.value = (bgrules.tabs || {})[tsel.value] || "";
+    const set = Object.entries(bgrules.tabs || {}).map(([id, v]) => `${esc((tabs.find(t => t.id === id) || {}).name || id)}: ${esc(v.length > 40 ? v.slice(0, 40) + "…" : v)}`);
+    q(".pb-thmvidtl").textContent = set.length ? `Tab videos: ${set.join(" · ")}` : "";
+  };
+  tsel.onchange = tabList; tabList();
+  q("[data-t=vt-use]").onclick = () => {
+    const v = tin.value.trim(); if (!tsel.value) return; if (!v) return q("[data-t=vt-off]").click();
+    if (!okLink(v)) return toast("That link isn't a video Printer Buddy can play");
+    bgrules.tabs = { ...(bgrules.tabs || {}), [tsel.value]: v }; saveRules("Tab background set");
+  };
+  q("[data-t=vt-off]").onclick = () => { const t = { ...(bgrules.tabs || {}) }; delete t[tsel.value]; bgrules.tabs = t; tin.value = ""; saveRules("Tab background off"); };
+  // the finish sound
+  const sfile = q(".pb-thmsound input[type=file]");
+  soundHook = () => { q("[data-t=snd-now]").textContent = sound ? "a sound is uploaded" : "none uploaded"; q("[data-t=snd-play]").hidden = q("[data-t=snd-del]").hidden = !sound; };
+  soundHook();
+  q("[data-t=snd-on]").onchange = e => { soundOn = e.target.checked; PB.store.set("pb-sound-on", soundOn); };
+  q("[data-t=snd-up]").onclick = () => sfile.click();
+  sfile.onchange = async () => {
+    const f = sfile.files[0]; sfile.value = ""; if (!f) return;
+    if (f.size > 5_000_000) return toast("The sound can be up to 5 MB");
+    try {
+      const r = await fetch("/api/ui/sound", { method: "PUT", headers: { "content-type": f.type || "audio/mpeg" }, body: f });
+      const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
+      sound = d.sound; soundHook(); toast("Sound uploaded"); playSound()?.catch(() => {});
+    } catch (e) { toast(`Couldn't upload the sound: ${e.message}`); }
+  };
+  q("[data-t=snd-play]").onclick = () => playSound()?.catch(e => toast(`Couldn't play it: ${e.message}`));
+  q("[data-t=snd-del]").onclick = async () => { try { await api("/api/ui/sound", { method: "DELETE" }); sound = null; soundHook(); toast("Sound deleted"); } catch (e) { toast(e.message); } };
+
   q("[data-t=reset]").onclick = async () => {
     if (!confirm("Go back to Printer Buddy's own look on every device?")) return;
     try { theme = (await api("/api/ui/theme", { method: "DELETE" })).theme || {}; } catch (e) { return toast(e.message); }

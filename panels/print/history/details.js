@@ -34,6 +34,16 @@ PB.parts.historyDetails = c => {
           ["Total time", r?.job?.total_duration && fmtDur(r.job.total_duration)], ["Layer height", m.layer_height && `${m.layer_height} mm`],
           ["Filament type", m.filament_type], ["Filament (sliced)", m.filament_total && fmtFil(m.filament_total)], ["Nozzle", m.nozzle_diameter && `${m.nozzle_diameter} mm`],
           ["Temps", [m.first_layer_extr_temp && `nozzle ${m.first_layer_extr_temp}°`, m.first_layer_bed_temp && `bed ${m.first_layer_bed_temp}°`].filter(Boolean).join(", ")]].filter(([, v]) => v);
+        // tool changes measured on this box during the print (multi-nozzle printers): matched by file and start time
+        try {
+          const st = await api(`/api/printers/${pageId}/toolchanges`);
+          const t = (st.prints || []).find(x => x.file === j.filename && Math.abs(x.started - j.start_time) < 300);
+          if (t) {
+            const tools = Object.entries(t.per_tool || {}).map(([e, n]) => `T${e.replace("extruder", "") || 0}×${n}`).join(", ");
+            rows.push(["Tool changes", `${t.count} (${tools})`], ["Time in changes", `${fmtDur(t.secs)}${t.avg_secs ? `, ${Math.round(t.avg_secs)}s each on average, longest ${Math.round(t.longest_secs)}s` : ""}`]);
+            if (t.purge_mm) rows.push(["Purged", `≈${t.purge_g} g (${(t.purge_mm / 1000).toFixed(2)} m)`]);
+          }
+        } catch {}
         c.dlg.querySelector(".pb-hmore").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(String(v))}</dd>`).join("");
       } catch {}
     }

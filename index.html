@@ -254,19 +254,26 @@ Additional term (AGPL-3.0 section 7c, mark changed versions): if you make any ch
     .co-eta { font-size: 14px; }
     .co-sub, .co-job { display: none; }
   }
-  .camsw { position: absolute; left: 12px; top: 48px; z-index: 3; display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 10px; background: rgba(11,11,13,var(--pb-camovl, .82));
-           opacity: 0; transition: opacity .15s; }
-  :hover > .camsw, .camsw:focus-within { opacity: 1; }
-  /* where the fps readout isn't top left (control page, dashboard card), the switcher takes its place */
-  .ctl-cam .camsw, .pb-card .pg-cam .camsw { top: 12px; }
+  .camsw { position: absolute; right: 12px; top: 12px; z-index: 4; opacity: 0; transition: opacity .15s; }
+  #pgCam > .pg-full:not([hidden]) ~ .camsw { right: 64px; }
+  :hover > .camsw, .camsw:focus-within, .camsw.open { opacity: 1; }
   @media (hover: none) { .camsw { opacity: .8; } }
-  .camsw button { min-height: 36px; padding: 0 12px; background: transparent; font-size: 14px; }
-  .camsw button[aria-pressed="true"] { background: var(--orange); color: #1A1005; }
-  /* camera picker: a vertical stack, top left under the fps readout, wherever the camera is shown */
-  .pg-cam > .camsw, .qv-cam > .camsw, .ctl-cam > .camsw { top: 48px !important; bottom: auto !important; left: 12px !important; right: auto !important;
-    flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
-  .ctl-cam > .camsw { top: 12px !important; }
-  .camsw button { text-align: left; }
+  .camsw-btn { width: 36px; min-height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; background: rgba(11,11,13,.82); color: #fff; }
+  .camsw-list { position: absolute; right: 0; top: calc(100% + 6px); min-width: 160px; display: flex; flex-direction: column; gap: 2px; padding: 4px; border-radius: 10px; background: rgba(11,11,13,.94); overflow-y: auto; }
+  .camsw-list[hidden] { display: none; }
+  .camsw-list button { min-height: 34px; padding: 0 12px; text-align: left; background: transparent; color: #fff; font-size: 14px; white-space: nowrap; }
+  .camsw-list button[aria-pressed="true"] { background: var(--orange); color: #1A1005; }
+  .camsw-list .camsw-edit { font-weight: 400; }
+  /* the camera's controls sit on the dark picture: keep their own colours over the page's and the light theme's button colours */
+  #page.bd .camsw-btn { background: rgba(11,11,13,.82) !important; color: #fff !important; border-color: rgba(255,255,255,.2) !important; }
+  #page.bd .camsw-btn:hover:not(:disabled) { background: rgba(40,40,46,.92) !important; }
+  #page.bd .co-stop { background: rgba(220,38,38,.75) !important; color: #fff !important; border-color: rgba(255,80,80,.7) !important; }
+  #page.bd .co-stop:hover:not(:disabled) { background: #dc2626 !important; }
+  #page.bd .co-stop:disabled { background: rgba(220,38,38,.45) !important; }
+  #page.bd .camsw-list button { background: transparent !important; color: #fff !important; border-color: transparent !important; }
+  #page.bd .camsw-list button:hover:not(:disabled) { background: rgba(255,255,255,.12) !important; }
+  #page.bd .camsw-list button[aria-pressed="true"] { background: var(--orange) !important; color: #1A1005 !important; }
+  .camsw-list .camsw-edit:not(:first-child) { border-top: 1px solid rgba(255,255,255,.18); border-radius: 0 0 6px 6px; }
   dialog#camDlg { width: min(420px, calc(100% - 32px)); padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--text); }
   dialog#camDlg::backdrop { background: rgba(5,5,7,.8); }
   #camDlg h2 { margin: 0 0 14px; font-size: 18px; }
@@ -1165,18 +1172,40 @@ function setupCamBox(box, img, p, sel) {
     g.hidden = !live;
   }
   let sw = box.querySelector(".camsw");
-  if (cams.length < 2 || !live) { sw?.remove(); box.style.removeProperty("--pb-camsw-h"); return; }
+  const pick = cams.length > 1 && live, canEdit = box.dataset.camedit === "1" && !!window.PB?.editCameras;
+  if (!pick && !canEdit) { sw?.remove(); return; }
   if (!sw) {
-    sw = document.createElement("div"); sw.className = "camsw"; sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "Camera"); box.append(sw);
-    // tell the box how tall the picker is, so things placed under it (the camera panel's edit button) can follow
-    new ResizeObserver(() => { if (sw.isConnected) box.style.setProperty("--pb-camsw-h", `${sw.offsetHeight + 6}px`); }).observe(sw);
+    sw = document.createElement("div"); sw.className = "camsw";
+    sw.innerHTML = `<button type="button" class="camsw-btn" aria-haspopup="true" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-4v12l-6-4z"/></svg></button><div class="camsw-list" hidden></div>`;
+    const btn = sw.firstElementChild, list = sw.lastElementChild;
+    const outside = e => { if (!sw.contains(e.target)) close(); };
+    const close = () => { list.hidden = true; sw.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); document.removeEventListener("pointerdown", outside, true); };
+    sw.addEventListener("pointerdown", e => e.stopPropagation());
+    btn.onclick = e => {
+      e.stopPropagation();
+      if (!list.hidden) return close();
+      list.style.maxHeight = `${box.getBoundingClientRect().bottom - btn.getBoundingClientRect().bottom - 18}px`;
+      list.hidden = false; sw.classList.add("open"); btn.setAttribute("aria-expanded", "true"); document.addEventListener("pointerdown", outside, true);
+    };
+    list.onclick = e => {
+      e.stopPropagation();
+      const b = e.target.closest("button"); if (!b) return;
+      close();
+      if (b.dataset.edit) window.PB?.editCameras?.();
+      else box.dispatchEvent(new CustomEvent("campick", { detail: b.dataset.sel === "grid" ? "grid" : +b.dataset.sel }));
+    };
+    sw.onkeydown = e => { if (e.key === "Escape") { close(); btn.focus(); } };
+    box.append(sw);
   }
-  const key = `${p.id}:${cams.map(c => c.name).join("|")}:${sel}`;
+  const key = `${p?.id}:${pick ? cams.map(c => c.name).join("|") : ""}:${sel}:${canEdit}`;
   if (sw.dataset.key === key) return;
   sw.dataset.key = key;
-  sw.innerHTML = cams.map((c, i) => `<button type="button" data-sel="${i}" aria-pressed="${sel === i}">${esc(c.name)}</button>`).join("")
-    + `<button type="button" data-sel="grid" aria-pressed="${sel === "grid"}">Grid</button>`;
-  for (const b of sw.querySelectorAll("button")) b.onclick = () => box.dispatchEvent(new CustomEvent("campick", { detail: b.dataset.sel === "grid" ? "grid" : +b.dataset.sel }));
+  const now = grid ? "Grid" : cams[+img.dataset.camIdx]?.name;
+  sw.firstElementChild.setAttribute("aria-label", now ? `Camera: ${now}` : "Cameras");
+  sw.firstElementChild.title = now ? `Camera: ${now}` : "Cameras";
+  sw.lastElementChild.innerHTML = (pick ? cams.map((c, i) => `<button type="button" data-sel="${i}" aria-pressed="${sel === i}">${esc(c.name)}</button>`).join("")
+    + `<button type="button" data-sel="grid" aria-pressed="${sel === "grid"}">Grid</button>` : "")
+    + (canEdit ? `<button type="button" class="camsw-edit" data-edit="1">Edit cameras…</button>` : "");
 }
 let qvSel = 0, pageSel = 0;
 $(".qv-cam").addEventListener("campick", e => { qvSel = e.detail; renderQV(); });
@@ -1339,8 +1368,30 @@ const CAM_OVL = `<div class="co-state"><span class="co-label"></span><b class="c
   <div class="co-job"><img class="cam-ovl-thumb" alt=""><b class="cam-ovl-name"></b></div>
   <div class="co-ctl"><label class="co-speed"><span>Speed</span><input type="range" min="50" max="200" step="5" value="100" aria-label="Print speed percent"><output>100%</output></label>
     <button type="button" class="co-stop">Stop</button></div>`;
-// Speed slider and Stop on the camera overlay: they act on the overlay's own printer, and never take you away from the camera
-function wireCamOverlay(ovl) {
+// Stop on the camera overlay: the first tap arms it for 4 s, a second tap cancels the print, but only once it has been armed for 1 s,
+// so an accidental double tap can't cancel (no pop-up: it would drop you out of full screen)
+function wireCamStop(ovl) {
+  const stop = ovl.querySelector(".co-stop");
+  let armedAt = 0, armedPid = "", timer = 0;
+  const reset = () => { clearTimeout(timer); armedAt = 0; armedPid = ""; stop.textContent = "Stop"; };
+  ovl.coStopReset = reset;
+  stop.onclick = async e => {
+    e.stopPropagation();
+    if (!armedAt || armedPid !== ovl.dataset.pid) {
+      reset(); armedAt = Date.now(); armedPid = ovl.dataset.pid; stop.textContent = "Tap again"; timer = setTimeout(reset, 4000); return;
+    }
+    if (Date.now() - armedAt < 1000) return;
+    reset();
+    const p = printers.get(+ovl.dataset.pid);
+    if (!p) return;
+    stop.disabled = true; stop.textContent = "Stopping…";
+    try { await api(`/api/printers/${p.id}/cancel`, { method: "POST" }); }
+    catch (err) { toast(`${p.name}: ${err.message}`); }
+    finally { setTimeout(() => { stop.disabled = false; stop.textContent = "Stop"; }, 3000); }
+  };
+}
+// Speed slider on the camera overlay: acts on the overlay's own printer, and never takes you away from the camera
+function wireCamSpeed(ovl) {
   const ctl = ovl.querySelector(".co-ctl");
   for (const t of ["pointerdown", "click", "dblclick", "wheel"]) ctl.addEventListener(t, ev => ev.stopPropagation());
   const range = ctl.querySelector(".co-speed input"), out = ctl.querySelector(".co-speed output");
@@ -1351,30 +1402,11 @@ function wireCamOverlay(ovl) {
     try { await api(`/api/printers/${p.id}/gcode`, { method: "POST", body: JSON.stringify({ script: `M220 S${range.value}` }) }); }
     catch (e) { toast(`${p.name}: ${e.message}`); }
   };
-  // Stop: first tap arms it for 4 s, a second tap cancels the print (a pop-up would drop you out of full screen)
-  // Stop remembers which printer it was armed for: switching the overlay to another printer disarms it,
-  // and a tap for a different printer arms it again instead of cancelling (from Sterling's review)
-  const stop = ctl.querySelector(".co-stop");
-  const disarm = () => { clearTimeout(stop.coTimer); stop.classList.remove("armed"); stop.coPid = ""; if (!stop.disabled) stop.textContent = "Stop"; };
-  ovl.coStopReset = disarm;
-  stop.onclick = async () => {
-    if (!stop.classList.contains("armed") || stop.coPid !== ovl.dataset.pid) {
-      disarm(); stop.classList.add("armed"); stop.coPid = ovl.dataset.pid; stop.coAt = Date.now(); stop.textContent = "Tap again to stop";
-      stop.coTimer = setTimeout(disarm, 4000);
-      return;
-    }
-    if (Date.now() - stop.coAt < 1000) return;   // armed under a second ago: an accidental double tap, not a stop
-    const p = printers.get(+stop.coPid) || printers.get(stop.coPid);
-    disarm(); stop.textContent = "Stopping…"; stop.disabled = true;
-    try { if (p) await api(`/api/printers/${p.id}/cancel`, { method: "POST" }); }
-    catch (e) { toast(`${p.name}: ${e.message}`); }
-    finally { setTimeout(() => { stop.disabled = false; stop.textContent = "Stop"; }, 3000); }
-  };
 }
 function setCamOverlay(ovl, p, id, camOk) {
   ovl.hidden = !(p && camOk);
   if (ovl.hidden) return;
-  if (!ovl.firstElementChild) { ovl.innerHTML = CAM_OVL; wireCamOverlay(ovl); }
+  if (!ovl.firstElementChild) { ovl.innerHTML = CAM_OVL; wireCamStop(ovl); wireCamSpeed(ovl); }
   if (ovl.dataset.pid !== String(id)) ovl.coStopReset?.();
   ovl.dataset.pid = id;
   const active = p.state === "printing" || p.state === "paused";

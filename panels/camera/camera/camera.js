@@ -24,15 +24,14 @@ PB.panel("camera", {
     host.append(box);
     host.dataset.aspect = cfg.aspect; host.dataset.fit = cfg.fit;
     const cross = PB.el("div", "pb-cross"); cross.hidden = !cfg.cross; box.querySelector(".pg-cam")?.append(cross);
-    const edit = PB.el("button", "pb-camedit pb-iconbtn", `${PB.ic.pencil}Cameras`); edit.type = "button"; edit.title = "Add or edit this printer's cameras";
-    box.querySelector(".pg-cam")?.append(edit);
-    edit.onclick = e => { e.stopPropagation(); PB.editCameras?.(); };
+    const cam = box.querySelector(".pg-cam");
+    if (cam) cam.dataset.camedit = "1";
     const pick = p => {
       if (cfg.cam === "main") return;
       const n = p?.cams?.length || 0;
       pageSel = cfg.cam === "grid" ? (n > 1 ? "grid" : 0) : Math.min(+cfg.cam, Math.max(0, n - 1));
     };
     pick(PB.current());
-    return { open() { pick(PB.current()); }, destroy() { cross.remove(); edit.remove(); PB.park(box); delete host.dataset.aspect; delete host.dataset.fit; } };
+    return { open() { pick(PB.current()); }, destroy() { cross.remove(); if (cam) delete cam.dataset.camedit; PB.park(box); delete host.dataset.aspect; delete host.dataset.fit; } };
   },
 });

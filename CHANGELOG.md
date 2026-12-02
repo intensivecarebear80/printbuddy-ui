@@ -2,6 +2,18 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-12-02 intensivecarebear80 cameras/sterling-picker-keep-speed################################
+
+## Cameras: Sterling's camera button and Stop, keeping the speed slider and AI answer
+
+Switches this fork to Sterling's camera picker (#25: one small camera button at the top right opening the camera list with Grid and Edit cameras…) and his overlay Stop code, in place of the fork's top-left camera stack, its separate Cameras edit button and its own Stop. The speed slider and answering the AI from its box stay. On the printer page the general button colours (and the light theme's hover colour) were drawn over the camera button, the camera list and Stop; those controls sit on the dark picture, so they now keep their own colours. *Why:* to follow Sterling's version and keep only what it doesn't have.
+
+Lines changed:
+- `index.html` — 257–259, 261–276 Sterling's camera button and list, and their colours on the printer page, Stop's too; 1175–1176, 1178–1198, 1200, 1203–1208 Sterling's camera list code; 1371–1394 Sterling's Stop, and the speed slider wired on its own; 1404 wire both; 1409 the speed slider in the overlay
+- `panels/camera/camera/camera.js`, `panels/camera/camera/camera.css` — Sterling's versions (Edit cameras… in the camera list)
+
+################################end of entry################################
+
 ################################2026-12-02 intensivecarebear80 cameras/stop-per-printer################################
 
 ## Camera overlay Stop: armed for one printer, and a one-second guard

@@ -1352,16 +1352,20 @@ function wireCamOverlay(ovl) {
     catch (e) { toast(`${p.name}: ${e.message}`); }
   };
   // Stop: first tap arms it for 4 s, a second tap cancels the print (a pop-up would drop you out of full screen)
+  // Stop remembers which printer it was armed for: switching the overlay to another printer disarms it,
+  // and a tap for a different printer arms it again instead of cancelling (from Sterling's review)
   const stop = ctl.querySelector(".co-stop");
+  const disarm = () => { clearTimeout(stop.coTimer); stop.classList.remove("armed"); stop.coPid = ""; if (!stop.disabled) stop.textContent = "Stop"; };
+  ovl.coStopReset = disarm;
   stop.onclick = async () => {
-    if (!stop.classList.contains("armed")) {
-      stop.classList.add("armed"); stop.textContent = "Tap again to stop";
-      clearTimeout(stop.coTimer);
-      stop.coTimer = setTimeout(() => { stop.classList.remove("armed"); stop.textContent = "Stop"; }, 4000);
+    if (!stop.classList.contains("armed") || stop.coPid !== ovl.dataset.pid) {
+      disarm(); stop.classList.add("armed"); stop.coPid = ovl.dataset.pid; stop.coAt = Date.now(); stop.textContent = "Tap again to stop";
+      stop.coTimer = setTimeout(disarm, 4000);
       return;
     }
-    clearTimeout(stop.coTimer); stop.classList.remove("armed"); stop.textContent = "Stopping…"; stop.disabled = true;
-    const p = printers.get(+ovl.dataset.pid) || printers.get(ovl.dataset.pid);
+    if (Date.now() - stop.coAt < 1000) return;   // armed under a second ago: an accidental double tap, not a stop
+    const p = printers.get(+stop.coPid) || printers.get(stop.coPid);
+    disarm(); stop.textContent = "Stopping…"; stop.disabled = true;
     try { if (p) await api(`/api/printers/${p.id}/cancel`, { method: "POST" }); }
     catch (e) { toast(`${p.name}: ${e.message}`); }
     finally { setTimeout(() => { stop.disabled = false; stop.textContent = "Stop"; }, 3000); }
@@ -1371,6 +1375,7 @@ function setCamOverlay(ovl, p, id, camOk) {
   ovl.hidden = !(p && camOk);
   if (ovl.hidden) return;
   if (!ovl.firstElementChild) { ovl.innerHTML = CAM_OVL; wireCamOverlay(ovl); }
+  if (ovl.dataset.pid !== String(id)) ovl.coStopReset?.();
   ovl.dataset.pid = id;
   const active = p.state === "printing" || p.state === "paused";
   const [label, , color] = look(statusOf(p));

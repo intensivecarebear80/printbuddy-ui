@@ -2,6 +2,28 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-12-02 sterling m control/cool-down-all-nozzles################################
+
+## Cool down turns off every nozzle
+
+The simple control view's "Cool down" preset now turns off every nozzle (`extruder`, `extruder1`…) and the bed, instead of only the nozzle in use; PLA, PETG and ABS still heat the nozzle in use. *Why:* on a printer with several nozzles, the others stayed hot after Cool down.
+
+Lines changed:
+- `index.html` — 1621–1623 Cool down sends a target of 0 to every nozzle
+
+################################end of entry################################
+
+################################2026-11-28 intensivecarebear80 control/active-nozzle################################
+
+## Nozzle Set, Off and presets act on the nozzle in use
+
+The simple control view's Nozzle "Set" and "Off" buttons and the temperature presets now set the active extruder, the nozzle the "Nozzle" reading shows, instead of always the first one. *Why:* with the core's `nozzle` now following the active extruder, the buttons had to match it; on a Snapmaker U1 printing with T3 they heated T0.
+
+Lines changed:
+- `index.html` — 1614–1615 `activeExt()`; 1616, 1618 Set and Off use it; 1622 presets use it
+
+################################end of entry################################
+
 ################################2026-12-02 sterling m cameras/picker-stop-fixes################################
 
 ## Camera list fits the camera, and an armed Stop belongs to one printer

@@ -2,14 +2,14 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
-################################2026-12-02 sterling m control/cool-down-all-nozzles################################
+################################2026-12-02 intensivecarebear80 cameras/control-colours################################
 
-## Cool down turns off every nozzle
+## Camera button, camera list and Stop keep their colours on the printer page
 
-The simple control view's "Cool down" preset now turns off every nozzle (`extruder`, `extruder1`…) and the bed, instead of only the nozzle in use; PLA, PETG and ABS still heat the nozzle in use. *Why:* on a printer with several nozzles, the others stayed hot after Cool down.
+On the printer page the page's general button colours (and the light theme's hover colour) were drawn over the camera button, the camera list from #25 and the overlay's Stop: the list showed light buttons with white text, and Stop lost its red. Those controls sit on the dark picture, so they now keep their own colours there. A theme's own button colours still apply to them (these rules don't use `!important`), so the camera list matches the theme. *Why:* the camera list was hard to read on the printer page.
 
 Lines changed:
-- `index.html` — 1621–1623 Cool down sends a target of 0 to every nozzle
+- `index.html` — 256–264 the camera controls' own colours on the printer page
 
 ################################end of entry################################
 

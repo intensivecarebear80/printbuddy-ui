@@ -2,6 +2,17 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-12-03 intensivecarebear80 cameras/control-colours-follow-theme################################
+
+## Camera button, camera list and Stop follow the theme again
+
+Replaces the 2026-12-03 control-colours-over-themes change: a theme's own button colours (Vice Neon's neon buttons and its glowing highlight for the selected camera) now apply to the camera controls again. Without such a theme they keep their dark colours over the page's button colours and the light theme's hover. *Why:* the camera list should look like the rest of the theme, with its highlight.
+
+Lines changed:
+- `index.html` — 267–275 the camera controls' own colours, below a theme's
+
+################################end of entry################################
+
 ################################2026-12-03 intensivecarebear80 cameras/control-colours-over-themes################################
 
 ## Camera button, camera list and Stop keep their colours under any theme

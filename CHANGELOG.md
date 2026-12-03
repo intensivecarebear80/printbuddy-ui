@@ -9,7 +9,7 @@ All changes to the Printer Buddy web UI, newest first.
 A theme's button colours (Vice Neon's neon buttons) were still drawn over the camera button, the camera list and the overlay's Stop, on the printer page and the dashboard. Those rules now outweigh any theme's button rules, on every page. *Why:* the camera list showed the theme's purple and pink buttons and Stop lost its red.
 
 Lines changed:
-- `index.html` — 267–277 the camera controls' colours over the page's and themes' button colours
+- `index.html` — 267–276, 278 the camera controls' colours over the page's and themes' button colours
 
 ################################end of entry################################
 

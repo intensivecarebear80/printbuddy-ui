@@ -2,6 +2,28 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-12-01 intensivecarebear80 print/filament-check-preheat-alerts-toolchanges################################
+
+## Filament check, chamber preheat, temperature alerts and tool-change stats
+
+Needs the server's `toolchanges`, `preheat` and `temp-alerts` endpoints (server PR of the same name).
+
+- **Filament check before a print**: the Start this print dialog compares what the file needs from each tool (Moonraker's `filament_type`, `filament_weights`, `referenced_tools`) with what's loaded (MMU/AFC lanes matched by their T mapping, or the printer's per-nozzle materials) and the grams left on each spool. It lists each tool used and warns, in red, on a type mismatch ("slice says ASA, PLA is loaded"), too little filament or an empty lane; amber when a spool is tight (within 10 % + 5 g) or a tool has nothing reported.
+- **Chamber preheat**: on printers with a chamber sensor, Thermals has a Preheat chamber button (target and the printer's own heat-up command, saved per printer; `{target}` in the command is replaced) and, while it runs, a progress bar from the starting temperature to the target with Stop waiting. The print dialog adds "Preheat the chamber to N°C first", which preheats and then starts the file.
+- **Temperature alerts**: Thermals → Alerts… edits per-sensor limits (over / under, only while printing), sent through the Notifications settings; the page shows a message when one fires or a preheat is ready.
+- **Tool-change stats**: the print status shows tool changes so far this print, the time in them and the purge; a print's History details add tool changes per tool, time in changes (average and longest) and purge.
+- The page announces print events as `pb-printevent` for extras.
+
+*Why:* to catch the wrong or too-little filament before a print, warm an enclosure before printing, hear about hot drivers or a cooling chamber, and tune tool-change purges.
+
+Lines changed:
+- `core/core.js` — 122–166 `filamentCheck()`; 190–195 preheat then print; 201, 206–207, 211–218 the check's box and the preheat option in the print dialog
+- `index.html` — 1211 announce print events; 1213–1214 messages for temperature alerts and preheat
+- `panels/control/thermals/thermals.js` — 24–27 the Preheat and Alerts buttons and the preheat bar; 103–177 the preheat dialog and progress, and the alerts dialog; 199 update the preheat bar; 246 remove the dialog with the panel
+- `panels/control/thermals/thermals.css` — 51–68 their look
+- `panels/print/status/status.js` — 41 the Tool changes row; 162–165 fill it
+- `panels/print/history/details.js` — 37–46 a print's tool-change stats
+- `styles/builder.css` — 368–369 the filament check's rows
 ################################2026-12-02 sterling m control/cool-down-all-nozzles################################
 
 ## Cool down turns off every nozzle

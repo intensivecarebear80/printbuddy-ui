@@ -365,4 +365,6 @@ html[data-theme="light"] :is(#page, #home).bd :is(input[type=number], input[inpu
 .bd-plate.ok { background: rgba(74, 222, 128, .12); color: #4ade80; }
 .bd-plate.warn { background: rgba(246, 195, 68, .12); color: #f6c344; }
 .bd-plate.bad { background: rgba(229, 72, 77, .14); color: #f2777a; }
+.bd-filcheck .bd-filrow { margin-top: 3px; color: var(--text); font-size: 13px; }
+.bd-filcheck .bd-filrow.bad { color: #f2777a; }
 .pb-plateimg { width: 100%; max-width: 320px; border-radius: 4px; display: block; }

@@ -48,3 +48,21 @@ Additional term (AGPL-3.0 section 7c, mark changed versions): if you make any ch
 .pb-cpause:hover { background: var(--bd-hover); color: var(--text); }
 .pb-cpause[aria-pressed="true"] { color: var(--orange); }
 .pb-cpause svg { width: 18px; height: 18px; }
+/* preheat + alerts toolbar above the table */
+.pb-thx { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.pb-thx-btns { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.pb-thx-btns button { padding: 4px 10px; font-size: 13px; }
+.pb-preheat { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; padding: 8px 10px; border-radius: 6px;
+              background: rgba(255, 138, 31, .08); font-size: 13px; }
+.pb-preheat[hidden] { display: none; }
+.pb-preheat-bar { grid-column: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.pb-preheat-bar i { display: block; height: 100%; width: 0; background: var(--orange); transition: width .5s; }
+.pb-preheat [data-a=phstop] { grid-column: 2; grid-row: 1 / span 2; padding: 4px 10px; font-size: 13px; }
+.pb-preheat .pb-bad, .pb-thdlg .pb-bad { color: #f2777a; }
+.pb-thdlg .pb-thf { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; }
+.pb-thdlg .pb-thf input[type=text] { flex: 1; font-family: ui-monospace, monospace; }
+.pb-thdlg .pb-thf input[type=number] { width: 80px; }
+.pb-alrows { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.pb-alrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pb-alrow select { flex: 1 1 140px; }
+.pb-alrow input[type=number] { width: 64px; }

@@ -2,6 +2,17 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-12-03 intensivecarebear80 cameras/control-colours-over-themes################################
+
+## Camera button, camera list and Stop keep their colours under any theme
+
+A theme's button colours (Vice Neon's neon buttons) were still drawn over the camera button, the camera list and the overlay's Stop, on the printer page and the dashboard. Those rules now outweigh any theme's button rules, on every page. *Why:* the camera list showed the theme's purple and pink buttons and Stop lost its red.
+
+Lines changed:
+- `index.html` — 267–276 @@–-277 the camera controls' colours over the page's and themes' button colours
+
+################################end of entry################################
+
 ################################2026-12-02 intensivecarebear80 cameras/sterling-picker-keep-speed################################
 
 ## Cameras: Sterling's camera button and Stop, keeping the speed slider and AI answer

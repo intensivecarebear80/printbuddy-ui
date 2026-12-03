@@ -4,20 +4,12 @@ All changes to the Printer Buddy web UI, newest first.
 
 ################################2026-12-02 intensivecarebear80 cameras/control-colours################################
 
-## Camera button, camera list and Stop keep their colours on the printer page
+## Camera button, camera list and Stop keep their colours on any page and under any theme
 
-On the printer page the page's general button colours (and the light theme's hover colour) were drawn over the camera button, the camera list and the overlay's Stop, so the list showed light buttons with white text and Stop lost its red. Those controls sit on the dark picture, so they now keep their own colours. *Why:* the camera list was hard to read on the printer page.
-
-Lines changed:
-- `index.html` — 257–263 the camera controls' colours on the printer page
-################################2026-12-02 sterling m control/cool-down-all-nozzles################################
-
-## Cool down turns off every nozzle
-
-The simple control view's "Cool down" preset now turns off every nozzle (`extruder`, `extruder1`…) and the bed, instead of only the nozzle in use; PLA, PETG and ABS still heat the nozzle in use. *Why:* on a printer with several nozzles, the others stayed hot after Cool down.
+The page's general button colours (and the light theme's hover colour), and a theme's own button colours, were drawn over the camera button, the camera list from #25 and the overlay's Stop: the list showed light buttons with white text, or the theme's buttons, and Stop lost its red. Those controls sit on the dark picture, so they now keep their own colours; the `:not(#cam-x)` only adds weight so the rules outrank a theme's `!important` button rules. *Why:* the camera list was hard to read on the printer page, and looked different under each theme.
 
 Lines changed:
-- `index.html` — 1621–1623 Cool down sends a target of 0 to every nozzle
+- `index.html` — 257 keep the line above Edit cameras…; 258–267 the camera controls' colours over the page's and themes' button colours
 
 ################################end of entry################################
 

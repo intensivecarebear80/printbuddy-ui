@@ -253,18 +253,16 @@ Additional term (AGPL-3.0 section 7c, mark changed versions): if you make any ch
   .camsw-list button { min-height: 34px; padding: 0 12px; text-align: left; background: transparent; color: #fff; font-size: 14px; white-space: nowrap; }
   .camsw-list button[aria-pressed="true"] { background: var(--orange); color: #1A1005; }
   .camsw-list .camsw-edit { font-weight: 400; }
+  /* the camera's controls sit on the dark picture, so they keep their own colours over the page's button colours
+     (and the light theme's hover); a theme's own button colours still win (no !important here) */
+  :is(#page, #home).bd .camsw .camsw-btn { background: rgba(11,11,13,.82); color: #fff; border-color: rgba(255,255,255,.2); }
+  :is(#page, #home).bd .camsw .camsw-btn:hover:not(:disabled) { background: rgba(40,40,46,.92); color: #fff; }
+  :is(#page, #home).bd .camsw .camsw-list button { background: transparent; color: #fff; border-color: transparent; }
+  :is(#page, #home).bd .camsw .camsw-list button:hover:not(:disabled) { background: rgba(255,255,255,.12); color: #fff; }
+  :is(#page, #home).bd .camsw .camsw-list button[aria-pressed="true"], :is(#page, #home).bd .camsw .camsw-list button[aria-pressed="true"]:hover:not(:disabled) { background: var(--orange); color: #1A1005; }
+  :is(#page, #home).bd .co-ctl .co-stop { background: var(--red); color: #fff; }
+  :is(#page, #home).bd .co-ctl .co-stop:hover:not(:disabled) { background: var(--red); color: #fff; }
   .camsw-list .camsw-edit:not(:first-child) { border-top: 1px solid rgba(255,255,255,.18); border-radius: 0 0 6px 6px; }
-  :is(#page, #home, body) .camsw-list .camsw-edit:not(:first-child):not(#cam-x) { border-top-color: rgba(255,255,255,.18) !important; }
-  /* the camera's controls sit on the dark picture: keep their own colours over the page's and any theme's button colours
-     (the :not(#cam-x) only adds weight, so these win over a theme's button rules too) */
-  :is(#page, #home, body) .camsw-btn:not(#cam-x) { background: rgba(11,11,13,.82) !important; color: #fff !important; border: 1px solid rgba(255,255,255,.2) !important; box-shadow: none !important; transform: none; }
-  :is(#page, #home, body) .camsw-btn:not(#cam-x):hover { background: rgba(40,40,46,.92) !important; }
-  :is(#page, #home, body) .camsw-list button:not(#cam-x) { background: transparent !important; color: #fff !important; border: 1px solid transparent !important; box-shadow: none !important; transform: none; }
-  :is(#page, #home, body) .camsw-list button:not(#cam-x):hover { background: rgba(255,255,255,.12) !important; }
-  :is(#page, #home, body) .camsw-list button:not(#cam-x)[aria-pressed="true"] { background: var(--orange) !important; color: #1A1005 !important; }
-  :is(#page, #home, body) .co-stop:not(#cam-x) { background: var(--red) !important; color: #fff !important; border: 1px solid transparent !important; box-shadow: none !important; transform: none; }
-  :is(#page, #home, body) .co-stop:not(#cam-x):hover:not(:disabled) { background: var(--red) !important; }
-  :is(#page, #home, body) .co-stop:not(#cam-x):disabled { background: rgba(220,38,38,.45) !important; }
   dialog#camDlg { width: min(420px, calc(100% - 32px)); padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--text); }
   dialog#camDlg::backdrop { background: rgba(5,5,7,.8); }
   #camDlg h2 { margin: 0 0 14px; font-size: 18px; }

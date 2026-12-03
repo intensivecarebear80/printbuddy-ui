@@ -2,6 +2,14 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-12-02 intensivecarebear80 cameras/control-colours################################
+
+## Camera button, camera list and Stop keep their colours on the printer page
+
+On the printer page the page's general button colours (and the light theme's hover colour) were drawn over the camera button, the camera list and the overlay's Stop, so the list showed light buttons with white text and Stop lost its red. Those controls sit on the dark picture, so they now keep their own colours. *Why:* the camera list was hard to read on the printer page.
+
+Lines changed:
+- `index.html` — 257–263 the camera controls' colours on the printer page
 ################################2026-12-02 sterling m control/cool-down-all-nozzles################################
 
 ## Cool down turns off every nozzle

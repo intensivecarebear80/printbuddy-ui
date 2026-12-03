@@ -1673,8 +1673,9 @@ $("#ctlBedSet").onclick = () => { const v = +$("#ctlBed").value; if ($("#ctlBed"
 $("#ctlNozzleOff").onclick = () => setHeater(activeExt(), 0);
 $("#ctlBedOff").onclick = () => setHeater("heater_bed", 0);
 for (const b of document.querySelectorAll("[data-pre]")) b.onclick = () => {
-  const [n, bed] = b.dataset.pre.split(",").map(Number);
-  gcode(`SET_HEATER_TEMPERATURE HEATER=${activeExt()} TARGET=${n}\nSET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=${bed}`);
+  const [n, bed] = b.dataset.pre.split(",").map(Number), exts = printers.get(pageId)?.extruders || [];
+  const heads = n === 0 && exts.length ? exts : [activeExt()];   // Cool down turns off every nozzle, the others heat the one in use
+  gcode([...heads.map(h => `SET_HEATER_TEMPERATURE HEATER=${h} TARGET=${n}`), `SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=${bed}`].join("\n"));
 };
 for (const b of document.querySelectorAll("[data-home]")) b.onclick = () => gcode(`G28 ${b.dataset.home}`.trim());
 for (const b of document.querySelectorAll("[data-step]")) b.onclick = () => {

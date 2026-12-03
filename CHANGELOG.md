@@ -2,6 +2,15 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-12-01 intensivecarebear80 layout/sidebar-links################################
+
+## Custom links in the side bar
+
+The printer page's side bar can hold links to any web page, under the tabs: another printer's Fluidd, a wiki, a shop, anything. In Edit layout an **Add link** button asks for a name and a web address; clicking a link in Edit layout removes or edits it. Outside Edit layout a link opens its page in a new browser tab. Links are saved with the layout on the box, so every device sees them. Only http and https addresses are accepted (an address without one gets https://), so a link can't run script or open local files; up to 30 links. *Why:* quick access to the other sites used alongside Printer Buddy.
+
+Lines changed:
+- `core/builder.js` — 101–110 check addresses and ask for a link's name and address; 122–124 keep only valid links when the layout loads; 377–394 draw the links and the Add link button
+- `styles/builder.css` — 61 the line between the tabs and the links
 ################################2026-12-02 sterling m control/cool-down-all-nozzles################################
 
 ## Cool down turns off every nozzle

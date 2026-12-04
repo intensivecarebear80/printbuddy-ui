@@ -2,6 +2,18 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-12-04 intensivecarebear80 mmu/grams-bar-colour################################
+
+## The grams-left bar is coloured by how full the spool is
+
+The bar under each MMU slot showing how much filament is left now goes from red (10 % or less) through yellow (50 %) to green (90 % or more), instead of the filament's colour, and no longer needs the outline added earlier today. *Why:* to see at a glance which spools are running low.
+
+Lines changed:
+- `panels/control/mmu/mmu.js` — 46–47 `_leftColor()`, red to green by how full; 61 colour each slot's bar with it
+- `panels/control/mmu/mmu.css` — 28 the bar takes the colour from mmu.js (no outline)
+
+################################end of entry################################
+
 ################################2026-12-04 intensivecarebear80 mmu/grams-bar-outline################################
 
 ## The grams-left bar shows for dark filaments

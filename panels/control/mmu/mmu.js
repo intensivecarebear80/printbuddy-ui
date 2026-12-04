@@ -43,6 +43,8 @@ function _spool(color, pct, empty) {
 }
 // Klipper splits command params with shlex: always double-quote, escape backslashes, and drop characters that start a comment.
 function _q(v) { v = String(v ?? "").replace(/[#;*"]/g, "").trim().replace(/\\/g, "\\\\"); return `"${v}"`; }
+// How full a spool is, as a colour: red up to 10% left, through yellow at 50%, to green from 90%
+function _leftColor(pct) { const t = Math.max(0, Math.min(1, (pct - 10) / 80)); return `hsl(${Math.round(t * 120)} 85% 48%)`; }
 function _hex(c) { return _HEX.test(c || "") ? (c.length === 4 ? "#" + [...c.slice(1)].map(x => x + x).join("") : c).toLowerCase() : ""; }
 PB.panel("mmu", {
   title: "MMU / AMS", desc: "Filament slots, what's loaded, load, unload and edit each lane", cls: "adv",
@@ -56,7 +58,7 @@ PB.panel("mmu", {
       const empty = !g.status, on = m.gate === i, no = g.label || i + 1;
       const lbl = [g.grams != null ? `${g.grams} g` : "", g.remaining != null ? `${Math.round(g.remaining)}% left` : ""].filter(Boolean).join(" · ");
       const left = g.remaining != null || g.grams != null
-        ? `${g.remaining != null ? `<span class="pb-mmu-left"><i style="width:${Math.max(0, Math.min(100, g.remaining))}%"></i></span>` : ""}<span class="pb-mmu-pct">${esc(lbl)}</span>`
+        ? `${g.remaining != null ? `<span class="pb-mmu-left"><i style="width:${Math.max(0, Math.min(100, g.remaining))}%;background:${_leftColor(g.remaining)}"></i></span>` : ""}<span class="pb-mmu-pct">${esc(lbl)}</span>`
         : "";
       return `<button type="button" class="pb-mmu-gate${on ? " on" : ""}${empty ? " empty" : ""}${sel === i ? " sel" : ""}" data-g="${i}"
           style="--c:${esc(g.color || "transparent")}" ${m.readonly || m.enabled === false ? "disabled" : ""}

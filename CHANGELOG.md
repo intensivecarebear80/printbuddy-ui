@@ -2,6 +2,17 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-12-04 intensivecarebear80 mmu/grams-bar-outline################################
+
+## The grams-left bar shows for dark filaments
+
+The bar under each MMU slot that shows how much filament is left is drawn in the filament's colour; it now has a light outline, so a black or very dark filament's bar still shows on a dark card. *Why:* with the U1's slots now showing grams from Spoolman, the bars of black spools were invisible.
+
+Lines changed:
+- `panels/control/mmu/mmu.css` — 28 outline the bar
+
+################################end of entry################################
+
 ################################2026-12-03 intensivecarebear80 cameras/control-colours-follow-theme################################
 
 ## Camera button, camera list and Stop follow the theme again

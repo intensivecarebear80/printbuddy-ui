@@ -106,6 +106,14 @@ The printer page's side bar can hold links to any web page, under the tabs: anot
 Lines changed:
 - `core/builder.js` — 101–110 check addresses and ask for a link's name and address; 122–124 keep only valid links when the layout loads; 377–394 draw the links and the Add link button
 - `styles/builder.css` — 61 the line between the tabs and the links
+################################2026-12-03 intensivecarebear80 cameras/control-colours################################
+
+## Camera button, camera list and Stop keep their colours on the printer page
+
+On the printer page the page's general button colours (and the light theme's hover colour) were drawn over the camera button, the camera list from #25 and the overlay's Stop: the list showed light buttons with white text, and Stop lost its red. Those controls sit on the dark picture, so they now keep their own colours there. A theme's own button colours still apply to them (these rules don't use `!important`), so the camera list matches the theme. *Why:* the camera list was hard to read on the printer page.
+
+Lines changed:
+- `index.html` — 256–264 the camera controls' own colours on the printer page
 
 ################################end of entry################################
 

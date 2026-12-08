@@ -1253,7 +1253,10 @@ function connectEvents() {
   es.addEventListener("removed", e => { printers.delete(JSON.parse(e.data).id); render(); });
   es.addEventListener("event", e => {
     const d = JSON.parse(e.data);
+    document.dispatchEvent(new CustomEvent("pb-printevent", { detail: d }));   // the finish sound and print-state backgrounds listen
     if (d.event === "progress") return;
+    if (d.event === "temp_alert") { toast(`${d.name}: ${d.sensor} at ${Math.round(d.temp)}°C (${d.kind === "above" ? "over" : "under"} ${d.limit}°C)`); return; }
+    if (d.event === "preheat_ready") { toast(`${d.name}: chamber at ${d.target}°C`); return; }
     if (d.event === "ai_failure") {
       toast(`${d.name}: possible ${d.label.replace("_", " ")} (${Math.round(d.score * 100)}%)${d.paused ? " — print paused" : ""}`);
       return;

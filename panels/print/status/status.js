@@ -38,7 +38,7 @@ PB.panel("status", {
         </div>
         <div class="pb-pal" hidden><span class="pb-palstate pb-muted"></span><span class="bd-sp"></span><button type="button" data-a="pal">Pause at layer…</button></div>
         <div class="pb-cols2" hidden>
-          <dl class="pb-sls">${row("speed", "Speed")}${row("flow", "Flow")}${row("filament", "Filament")}${row("layer", "Layer")}</dl>
+          <dl class="pb-sls">${row("speed", "Speed")}${row("flow", "Flow")}${row("filament", "Filament")}${row("layer", "Layer")}${row("toolchanges", "Tool changes")}</dl>
           <dl class="pb-sls">${row("actual", "Actual")}${row("filetime", "File")}${row("slicer", "Slicer")}${row("total", "Total")}${row("finish", "Finish")}</dl>
         </div>
       </div>
@@ -159,6 +159,10 @@ PB.panel("status", {
         set("flow", p.live_flow > 0 ? `${p.live_flow.toFixed(1)} mm³/s` : null);
         set("filament", p.filament_used > 0 ? (p.filament_used >= 1000 ? `${(p.filament_used / 1000).toFixed(2)} m` : `${Math.round(p.filament_used)} mm`) : null);
         set("layer", p.layer != null && p.total_layers ? `${p.layer} / ${p.total_layers}` : null);
+        // multi-nozzle printers: tool changes so far this print, time spent in them and the filament purged (measured live)
+        const tc = p.toolchanges;
+        q("[data-row=toolchanges]").hidden = !tc;
+        if (tc) { const m = Math.floor(tc.secs / 60); set("toolchanges", `${tc.count} · ${m ? `${m}m ` : ""}${Math.round(tc.secs % 60)}s${tc.purge_g ? ` · ≈${tc.purge_g} g purge` : ""}`); }
         set("actual", p.eta > 0 ? fmtDur(p.eta) : null);
         set("filetime", p.file_eta > 0 ? fmtDur(p.file_eta) : null);
         set("slicer", p.slicer_eta > 0 ? fmtDur(p.slicer_eta) : null);

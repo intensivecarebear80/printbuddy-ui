@@ -66,3 +66,5 @@ Additional term (AGPL-3.0 section 7c, mark changed versions): if you make any ch
 .pb-alrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pb-alrow select { flex: 1 1 140px; }
 .pb-alrow input[type=number] { width: 64px; }
+.pb-alrow select[data-f="material"] { max-width: 9em; }
+.pb-alrow select[data-f="material"]:disabled { opacity: .45; }

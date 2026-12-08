@@ -9,6 +9,8 @@
 //Additional term (AGPL-3.0 section 7b, keep author credit): keep this header
 //
 //Additional term (AGPL-3.0 section 7c, mark changed versions): if you make any changes, you must include a CHANGELOG with all changes and their dates
+// filament types an alert can be limited to (plus what the printer has loaded); a rule for "PETG" also covers "PETG HF"
+const FILAMENTS = ["PLA", "PETG", "ABS", "ASA", "TPU", "PA", "PA-CF", "PC", "PET", "PLA-CF", "PETG-CF", "PVA", "HIPS", "PP"];
 PB.panel("thermals", {
   title: "Thermals", desc: "Temperatures table, presets and history chart",
   icon: PB.icon('<path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/>'),
@@ -146,19 +148,31 @@ PB.panel("thermals", {
       let data;
       try { data = await api(`/api/printers/${p.id}/temp-alerts`); } catch (e) { toast(e.message); return; }
       const opts = sel => data.sensors.map(x => `<option value="${esc(x.id)}"${x.id === sel ? " selected" : ""}>${esc(x.name)}</option>`).join("");
+      // filaments to pick from: the common types, plus whatever this printer has loaded now and any already used in a rule
+      const loaded = [...(p.materials || []).map(m => m.type), ...((p.mmu && p.mmu.gates) || []).map(g => g.material)]
+        .filter(t => t && t !== "NONE").map(t => String(t).toUpperCase().split(/[ _]/)[0]);
+      const fils = [...new Set([...FILAMENTS, ...loaded, ...data.rules.map(r => r.material).filter(Boolean)])];
+      const filOpts = sel => `<option value="">any filament</option>` +
+        fils.map(f => `<option value="${esc(f)}"${f === sel ? " selected" : ""}>${esc(f)}</option>`).join("");
       const row = (r = {}) => `<div class="pb-alrow"><select data-f="sensor">${opts(r.sensor)}</select>
         <label>over <input type="number" data-f="above" step="1" value="${r.above ?? ""}" placeholder="—">°C</label>
         <label>under <input type="number" data-f="below" step="1" value="${r.below ?? ""}" placeholder="—">°C</label>
         <label class="bd-check"><input type="checkbox" data-f="printing"${r.printing ? " checked" : ""}> only while printing</label>
+        <select data-f="material" title="Only while printing this filament"${r.printing ? "" : " disabled"}>${filOpts(r.material)}</select>
         <button type="button" data-a="del" title="Remove this alert">✕</button></div>`;
       dlg.innerHTML = `<h3>Temperature alerts</h3><p class="pb-muted">Sends a notification (your Notifications settings) and shows a message here when a sensor goes
         over or under its limit. Once per crossing; it can alert again after it's been 2°C back inside. "Under" limits on a print wait 10 minutes,
-        so a chamber still warming up doesn't trigger it.</p>
+        so a chamber still warming up doesn't trigger it. Pick a filament to alert only while printing it (on a multi-nozzle printer,
+        the nozzle in use; "PETG" also covers PETG HF and the like).</p>
         <div class="pb-alrows">${(data.rules.length ? data.rules : []).map(row).join("")}</div>
         <button type="button" data-a="add">Add an alert</button>
         <div class="bd-libfoot"><button type="button" data-a="no">Cancel</button><button type="button" class="bd-primary" data-a="ok">Save</button></div>`;
       const rows = dlg.querySelector(".pb-alrows");
-      const wire = () => { for (const b of rows.querySelectorAll("[data-a=del]")) b.onclick = () => b.parentElement.remove(); };
+      const wire = () => {
+        for (const b of rows.querySelectorAll("[data-a=del]")) b.onclick = () => b.parentElement.remove();
+        for (const c of rows.querySelectorAll("[data-f=printing]"))   // the filament only counts while printing
+          c.onchange = () => { c.closest(".pb-alrow").querySelector("[data-f=material]").disabled = !c.checked; };
+      };
       wire();
       dlg.querySelector("[data-a=add]").onclick = () => {
         const x = data.sensors.find(s => s.id.startsWith("tmc")) || data.sensors[0];
@@ -169,7 +183,9 @@ PB.panel("thermals", {
         const num = v => v === "" ? null : +v;
         const rules = [...rows.querySelectorAll(".pb-alrow")].map(r => ({ sensor: r.querySelector("[data-f=sensor]").value,
           above: num(r.querySelector("[data-f=above]").value), below: num(r.querySelector("[data-f=below]").value),
-          printing: r.querySelector("[data-f=printing]").checked })).filter(r => r.above != null || r.below != null);
+          printing: r.querySelector("[data-f=printing]").checked,
+          material: r.querySelector("[data-f=printing]").checked ? r.querySelector("[data-f=material]").value || null : null }))
+          .filter(r => r.above != null || r.below != null);
         try { await api(`/api/printers/${p.id}/temp-alerts`, { method: "PUT", body: JSON.stringify({ rules }) }); dlg.close(); toast("Temperature alerts saved"); }
         catch (e) { toast(e.message); }
       };

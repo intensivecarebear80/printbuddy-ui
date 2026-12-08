@@ -2,6 +2,18 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-12-08 intensivecarebear80 thermals/alert-per-filament################################
+
+## Pick a filament for a temperature alert
+
+Thermals → Alerts… adds a filament list after "only while printing" (any filament, the common types, and whatever the printer has loaded), enabled while that box is ticked. A rule with a filament only alerts while that filament is printing. *Why:* to set limits that only matter for one material.
+
+Lines changed:
+- `panels/control/thermals/thermals.js` — 12–13 `FILAMENTS`; 151–156 the filament list; 161 on each alert; 165–166 what it does; 171–175 enabled with "only while printing"; 186–188 save it
+- `panels/control/thermals/thermals.css` — 69–70 its look
+
+################################end of entry################################
+
 ################################2026-12-04 intensivecarebear80 mmu/grams-bar-colour################################
 
 ## The grams-left bar is coloured by how full the spool is

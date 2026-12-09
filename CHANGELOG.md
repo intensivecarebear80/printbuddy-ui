@@ -2,6 +2,18 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-12-09 intensivecarebear80 print/preheat-bed################################
+
+## Bed temperature in the chamber preheat
+
+Thermals → Preheat chamber adds a Bed temperature (empty leaves the bed to the macro), saved with the target and command; the bed is set to it before the macro runs. `{bed}` can be used in the command. The progress line shows the bed, and the print dialog's preheat option says the bed temperature too. *Why:* so a print after the preheat doesn't wait for a bed the macro ran hotter to cool down.
+
+Lines changed:
+- `panels/control/thermals/thermals.js` — 116, 118–121, 126–127, 142–143 the Bed field, what it does, send it, the bed on the progress line
+- `core/core.js` — 192–193, 217 the print dialog's preheat option sends and shows the bed
+
+################################end of entry################################
+
 ################################2026-12-08 intensivecarebear80 thermals/alert-per-filament################################
 
 ## Pick a filament for a temperature alert

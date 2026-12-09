@@ -189,7 +189,8 @@ window.PB = (() => {
         if (sel && sel.value !== String(spool ?? "")) await rpc("server.spoolman.post_spool_id", { spool_id: sel.value ? +sel.value : null });
         const ph = opts.querySelector("[data-o=preheat]");
         if (ph?.checked) {
-          await api(`/api/printers/${p.id}/preheat`, { method: "POST", body: JSON.stringify({ target: +ph.dataset.target, command: ph.dataset.command, file: path }) });
+          await api(`/api/printers/${p.id}/preheat`, { method: "POST", body: JSON.stringify({ target: +ph.dataset.target, command: ph.dataset.command,
+            bed: ph.dataset.bed === "" ? null : +ph.dataset.bed, file: path }) });
           toast(`Preheating the chamber, then printing ${path}`);
           return;
         }
@@ -213,7 +214,7 @@ window.PB = (() => {
       try {
         const ph = await api(`/api/printers/${p.id}/preheat`);
         opts.insertAdjacentHTML("beforeend", `<label class="bd-check" title="Runs ${esc(ph.command)}, waits for the chamber, then starts the print. Change the command or target in Thermals → Preheat chamber.">
-          <input type="checkbox" data-o="preheat" data-target="${esc(ph.target)}" data-command="${esc(ph.command)}"> Preheat the chamber to ${esc(ph.target)}°C first</label>`);
+          <input type="checkbox" data-o="preheat" data-target="${esc(ph.target)}" data-command="${esc(ph.command)}" data-bed="${esc(ph.bed ?? "")}"> Preheat the chamber to ${esc(ph.target)}°C${ph.bed != null ? `, bed to ${esc(ph.bed)}°C,` : ""} first</label>`);
       } catch {}
     }
     try {

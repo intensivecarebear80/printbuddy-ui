@@ -113,14 +113,18 @@ PB.panel("thermals", {
       try { cfgp = await api(`/api/printers/${p.id}/preheat`); } catch {}
       dlg.innerHTML = `<h3>Preheat the chamber</h3>
         <label class="pb-thf">Target <span><input type="number" min="20" max="120" step="1" data-f="target" value="${esc(cfgp.target)}"> °C</span></label>
+        <label class="pb-thf">Bed <span><input type="number" min="0" max="150" step="1" data-f="bed" value="${esc(cfgp.bed ?? "")}" placeholder="—"> °C</span></label>
         <label class="pb-thf">Command <input type="text" data-f="command" value="${esc(cfgp.command)}" spellcheck="false"></label>
-        <p class="pb-muted">Your printer's own heat-up macro, sent as typed. <code>{target}</code> is replaced by the target, e.g. <code>CHAMBER_HEAT CHAMBER={target}</code>.
-        Printer Buddy then waits until the chamber reaches the target and the command has finished.</p>
+        <p class="pb-muted">Your printer's own heat-up macro, sent as typed. <code>{target}</code> is replaced by the chamber target and <code>{bed}</code> by the bed,
+        e.g. <code>CHAMBER_HEAT CHAMBER={target}</code>. Printer Buddy then waits until the chamber reaches the target and the command has finished.
+        With a bed temperature set, the bed is set to it before the macro runs, so a print started after the preheat doesn't wait for it to cool.
+        If your macro sets the bed itself, give it <code>BED={bed}</code> (and use that in the macro), or it will override this. Leave it empty to leave the bed to the macro.</p>
         <div class="bd-libfoot"><button type="button" data-a="no">Cancel</button><button type="button" class="bd-primary" data-a="ok">Preheat</button></div>`;
       dlg.querySelector("[data-a=no]").onclick = () => dlg.close();
       dlg.querySelector("[data-a=ok]").onclick = async () => {
         const target = +dlg.querySelector("[data-f=target]").value, command = dlg.querySelector("[data-f=command]").value.trim();
-        try { await api(`/api/printers/${p.id}/preheat`, { method: "POST", body: JSON.stringify({ target, command }) }); dlg.close(); }
+        const bv = dlg.querySelector("[data-f=bed]").value, bed = bv === "" ? null : +bv;
+        try { await api(`/api/printers/${p.id}/preheat`, { method: "POST", body: JSON.stringify({ target, command, bed }) }); dlg.close(); }
         catch (e) { toast(e.message); }
       };
       dlg.showModal();
@@ -135,7 +139,8 @@ PB.panel("thermals", {
       if (!ph) return;
       const span = Math.max(1, ph.target - ph.start), done = Math.max(0, Math.min(1, ((p.chamber ?? ph.start) - ph.start) / span));
       const mins = Math.round((Date.now() / 1000 - ph.since) / 60);
-      phBox.querySelector(".pb-preheat-txt").innerHTML = `<b>${PHASE[ph.phase] || ph.phase}</b> · ${p.chamber != null ? `${p.chamber.toFixed(1)}` : "?"} / ${ph.target}°C · ${mins} min`
+      const bedTxt = ph.bed != null ? ` · bed ${p.bed != null ? p.bed.toFixed(0) : "?"} / ${ph.bed}°C` : "";
+      phBox.querySelector(".pb-preheat-txt").innerHTML = `<b>${PHASE[ph.phase] || ph.phase}</b> · chamber ${p.chamber != null ? `${p.chamber.toFixed(1)}` : "?"} / ${ph.target}°C${bedTxt} · ${mins} min`
         + (ph.file ? ` · then prints ${esc(ph.file)}` : "") + (ph.error ? `<br><span class="pb-bad">${esc(ph.error)}</span>` : "");
       phBox.querySelector(".pb-preheat-bar i").style.width = `${Math.round((ph.phase === "heating" ? done : 1) * 100)}%`;
       const busy = ["heating", "finishing"].includes(ph.phase), stop = phBox.querySelector("[data-a=phstop]");

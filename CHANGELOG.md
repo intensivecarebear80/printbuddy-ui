@@ -2,6 +2,17 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-12-17 intensivecarebear80 print/preheat-start-finish-stop################################
+
+## Chamber preheat: Start, When warm, Stop and Give up after
+
+Thermals → Preheat chamber has Start, When warm and Stop commands and a Give up after time (minutes), saved per printer, with an explanation of why Start should return at once. While preheating, the button reads Stop when a stop command is set, and runs it. *Why:* so stopping a preheat actually stops the printer's heat-up.
+
+Lines changed:
+- `panels/control/thermals/thermals.js` — 117–125, 131–132, 153–154 the new fields and their explanation, send them, Stop runs the stop command
+
+################################end of entry################################
+
 ################################2026-12-17 intensivecarebear80 cameras/picker-stack-back################################
 
 ## Camera picker back to the stack top left

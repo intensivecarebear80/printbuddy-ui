@@ -2,6 +2,18 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-12-17 intensivecarebear80 cameras/picker-stack-back################################
+
+## Camera picker back to the stack top left
+
+This fork's camera picker goes back to the vertical stack of camera buttons (each camera, then Grid) top left under the fps readout, with the camera panel's Cameras edit button under it, in place of Sterling's single camera button and dropdown taken on 2026-12-02. Sterling's Stop on the overlay, the speed slider and answering the AI stay. *Why:* one tap to switch camera, as before.
+
+Lines changed:
+- `index.html` — 257–261, 263–269, 1170, 1172–1174, 1176, 1179–1181 the stacked picker's look and code, in place of the dropdown's
+- `panels/camera/camera/camera.js`, `panels/camera/camera/camera.css` — the Cameras edit button under the picker again
+
+################################end of entry################################
+
 ################################2026-12-09 intensivecarebear80 print/preheat-bed################################
 
 ## Bed temperature in the chamber preheat

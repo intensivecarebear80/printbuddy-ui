@@ -114,17 +114,22 @@ PB.panel("thermals", {
       dlg.innerHTML = `<h3>Preheat the chamber</h3>
         <label class="pb-thf">Target <span><input type="number" min="20" max="120" step="1" data-f="target" value="${esc(cfgp.target)}"> °C</span></label>
         <label class="pb-thf">Bed <span><input type="number" min="0" max="150" step="1" data-f="bed" value="${esc(cfgp.bed ?? "")}" placeholder="—"> °C</span></label>
-        <label class="pb-thf">Command <input type="text" data-f="command" value="${esc(cfgp.command)}" spellcheck="false"></label>
-        <p class="pb-muted">Your printer's own heat-up macro, sent as typed. <code>{target}</code> is replaced by the chamber target and <code>{bed}</code> by the bed,
-        e.g. <code>CHAMBER_HEAT CHAMBER={target}</code>. Printer Buddy then waits until the chamber reaches the target and the command has finished.
-        With a bed temperature set, the bed is set to it before the macro runs, so a print started after the preheat doesn't wait for it to cool.
-        If your macro sets the bed itself, give it <code>BED={bed}</code> (and use that in the macro), or it will override this. Leave it empty to leave the bed to the macro.</p>
+        <label class="pb-thf">Give up after <span><input type="number" min="5" max="240" step="5" data-f="wait" value="${esc(cfgp.wait ?? 60)}"> min</span></label>
+        <label class="pb-thf">Start <input type="text" data-f="command" value="${esc(cfgp.command)}" spellcheck="false"></label>
+        <label class="pb-thf">When warm <input type="text" data-f="finish" value="${esc(cfgp.finish || "")}" placeholder="optional, e.g. CHAMBER_HEAT_FINISH" spellcheck="false"></label>
+        <label class="pb-thf">Stop <input type="text" data-f="stop" value="${esc(cfgp.stop || "")}" placeholder="optional, e.g. CHAMBER_HEAT_STOP" spellcheck="false"></label>
+        <p class="pb-muted">Your printer's own macros, sent as typed; <code>{target}</code>, <code>{bed}</code> and <code>{timeout}</code> (the give-up time in seconds) are filled in.
+        The bed is set first, then <b>Start</b> runs. Printer Buddy waits here for the chamber (not in the printer, so Klipper stays free),
+        then runs <b>When warm</b> and starts the print if you asked it to. <b>Stop</b> runs when you stop waiting, it runs out of time,
+        or the bed turns off. Keep Start short: one that waits for the chamber itself blocks the printer, so Stop can't get through until it's done.<br>
+        E.g. <code>CHAMBER_HEAT_START BED_TEMP={bed} TIMEOUT={timeout}</code>, <code>CHAMBER_HEAT_FINISH</code>, <code>CHAMBER_HEAT_STOP</code>.</p>
         <div class="bd-libfoot"><button type="button" data-a="no">Cancel</button><button type="button" class="bd-primary" data-a="ok">Preheat</button></div>`;
       dlg.querySelector("[data-a=no]").onclick = () => dlg.close();
       dlg.querySelector("[data-a=ok]").onclick = async () => {
         const target = +dlg.querySelector("[data-f=target]").value, command = dlg.querySelector("[data-f=command]").value.trim();
         const bv = dlg.querySelector("[data-f=bed]").value, bed = bv === "" ? null : +bv;
-        try { await api(`/api/printers/${p.id}/preheat`, { method: "POST", body: JSON.stringify({ target, command, bed }) }); dlg.close(); }
+        const f = k => dlg.querySelector(`[data-f=${k}]`).value.trim(), wait = +f("wait") || 60;
+        try { await api(`/api/printers/${p.id}/preheat`, { method: "POST", body: JSON.stringify({ target, command, bed, wait, finish: f("finish"), stop: f("stop") }) }); dlg.close(); }
         catch (e) { toast(e.message); }
       };
       dlg.showModal();
@@ -145,7 +150,8 @@ PB.panel("thermals", {
       phBox.querySelector(".pb-preheat-bar i").style.width = `${Math.round((ph.phase === "heating" ? done : 1) * 100)}%`;
       const busy = ["heating", "finishing"].includes(ph.phase), stop = phBox.querySelector("[data-a=phstop]");
       stop.hidden = false; stop.textContent = busy ? "Stop waiting" : "Close";
-      stop.title = busy ? "Stop waiting (a heat-up command already running on the printer carries on)" : "";
+      stop.textContent = busy ? (ph.stop ? "Stop" : "Stop waiting") : "Close";
+      stop.title = busy ? (ph.stop ? `Stop waiting and run ${ph.stop.split(" ")[0]}` : "Stop waiting (a heat-up command already running on the printer carries on)") : "";
     };
     // ---- temperature alerts: a notification when a sensor goes over or under a limit ----
     host.querySelector("[data-a=alerts]").onclick = async () => {

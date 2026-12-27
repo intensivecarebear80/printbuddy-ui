@@ -2,6 +2,18 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-12-27 intensivecarebear80 print/review-fixes################################
+
+## Filament family match, preheat keeps the timelapse choice, no preheat while printing
+
+From Sterling's review of the upstream PRs. The filament check compares types by family: "PLA+" and "PLA Matte" count as PLA, but a fibre fill doesn't ("PLA-CF", "PETG GF" are not plain PLA or PETG). "Preheat the chamber first" sends the dialog's timelapse choice. The Preheat chamber button and that option don't show while the printer is printing or paused. *Why:* review.
+
+Lines changed:
+- `core/core.js` — 125–133, 135–136, 202, 222 the filament family match; the timelapse choice; no preheat option while printing
+- `panels/control/thermals/thermals.js` — 142–143 no Preheat button while printing
+
+################################end of entry################################
+
 ################################2026-12-17 intensivecarebear80 print/preheat-start-finish-stop################################
 
 ## Chamber preheat: Start, When warm, Stop and Give up after

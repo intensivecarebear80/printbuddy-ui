@@ -122,9 +122,18 @@ window.PB = (() => {
   // Filament check before a print: what the sliced file needs from each tool (type and grams, from Moonraker's metadata)
   // against what's loaded (MMU/AFC lanes, or the printer's per-nozzle materials) and the grams left on each spool.
   const famOf = t => String(t || "").toUpperCase().replace(/[^A-Z0-9+]+/g, " ").trim();
+  // a filament's family: its base type ("PLA+" is PLA) and any fibre fill ("PLA-CF", "PETG GF" are not plain PLA/PETG);
+  // other words (HF, Matte, Silk, Basic...) don't change it
+  const FILL = /^(CF|GF|CARBON|GLASS)$/;
+  const family = t => {
+    const w = famOf(t).split(" ").filter(Boolean); if (!w.length) return null;
+    const base = w[0].replace(/\+$/, "").replace(/(CF|GF)$/, m => (w.push(m), "")) || w[0];
+    const fill = w.slice(1).some(x => FILL.test(x)) ? (w.slice(1).some(x => /^(GF|GLASS)$/.test(x)) ? "GF" : "CF") : "";
+    return { base, fill };
+  };
   const sameType = (want, have) => {
-    const w = famOf(want).split(" ")[0], h = famOf(have);
-    return !w || !h || h.split(" ").includes(w) || w.split(" ").includes(h.split(" ")[0]);
+    const w = family(want), h = family(have);
+    return !w || !h || (w.base === h.base && w.fill === h.fill);
   };
   function filamentCheck(p, m) {
     if (!m) return null;
@@ -190,7 +199,7 @@ window.PB = (() => {
         const ph = opts.querySelector("[data-o=preheat]");
         if (ph?.checked) {
           await api(`/api/printers/${p.id}/preheat`, { method: "POST", body: JSON.stringify({ target: +ph.dataset.target, command: ph.dataset.command,
-            bed: ph.dataset.bed === "" ? null : +ph.dataset.bed, file: path }) });
+            bed: ph.dataset.bed === "" ? null : +ph.dataset.bed, file: path, ...(tl ? { timelapse: tl.checked } : {}) }) });
           toast(`Preheating the chamber, then printing ${path}`);
           return;
         }
@@ -210,7 +219,7 @@ window.PB = (() => {
     if (tlOn === null) { try { tlOn = !!(await api("/api/timelapse/settings")).enabled; } catch { tlOn = false; } }
     if (tlOn) opts.insertAdjacentHTML("beforeend", `<label class="bd-check"><input type="checkbox" data-o="tl" checked> Record a timelapse of this print</label>`);
     // printers with a chamber sensor: heat the chamber first (the printer's own heat-up command), then start this file
-    if (p.chamber != null && !(p.preheat && ["heating", "finishing"].includes(p.preheat.phase))) {
+    if (p.chamber != null && !["printing", "paused"].includes(p.state) && !(p.preheat && ["heating", "finishing"].includes(p.preheat.phase))) {
       try {
         const ph = await api(`/api/printers/${p.id}/preheat`);
         opts.insertAdjacentHTML("beforeend", `<label class="bd-check" title="Runs ${esc(ph.command)}, waits for the chamber, then starts the print. Change the command or target in Thermals → Preheat chamber.">

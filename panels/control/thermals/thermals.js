@@ -128,7 +128,8 @@ PB.panel("thermals", {
       try { await api(`/api/printers/${p.id}/preheat`, { method: "DELETE" }); } catch (e) { toast(e.message); }
     };
     const showPreheat = p => {
-      phBtn.hidden = p.chamber == null || !!(p.preheat && ["heating", "finishing"].includes(p.preheat.phase));
+      // no preheat while printing: a heat-up macro may home the printer and move the bed
+      phBtn.hidden = p.chamber == null || ["printing", "paused"].includes(p.state) || !!(p.preheat && ["heating", "finishing"].includes(p.preheat.phase));
       const ph = p.preheat; phBox.hidden = !ph;
       if (!ph) return;
       const span = Math.max(1, ph.target - ph.start), done = Math.max(0, Math.min(1, ((p.chamber ?? ph.start) - ph.start) / span));

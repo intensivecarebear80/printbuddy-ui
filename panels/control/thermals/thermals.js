@@ -111,6 +111,7 @@ PB.panel("thermals", {
       const p = PB.current(); if (!p) return;
       let cfgp = { command: "CHAMBER_HEAT", target: 50 };
       try { cfgp = await api(`/api/printers/${p.id}/preheat`); } catch {}
+      if (PB.current()?.id !== p.id) return;   // switched to another printer while loading: don't open this one's dialog
       dlg.innerHTML = `<h3>Preheat the chamber</h3>
         <label class="pb-thf">Target <span><input type="number" min="20" max="120" step="1" data-f="target" value="${esc(cfgp.target)}"> °C</span></label>
         <label class="pb-thf">Bed <span><input type="number" min="0" max="150" step="1" data-f="bed" value="${esc(cfgp.bed ?? "")}" placeholder="—"> °C</span></label>
@@ -127,6 +128,7 @@ PB.panel("thermals", {
       dlg.querySelector("[data-a=no]").onclick = () => dlg.close();
       dlg.querySelector("[data-a=ok]").onclick = async () => {
         const target = +dlg.querySelector("[data-f=target]").value, command = dlg.querySelector("[data-f=command]").value.trim();
+        if (PB.current()?.id !== p.id) { dlg.close(); toast("You've switched printer: open Preheat chamber again"); return; }
         const bv = dlg.querySelector("[data-f=bed]").value, bed = bv === "" ? null : +bv;
         const f = k => dlg.querySelector(`[data-f=${k}]`).value.trim(), wait = +f("wait") || 60;
         try { await api(`/api/printers/${p.id}/preheat`, { method: "POST", body: JSON.stringify({ target, command, bed, wait, finish: f("finish"), stop: f("stop") }) }); dlg.close(); }
@@ -135,8 +137,9 @@ PB.panel("thermals", {
       dlg.showModal();
     };
     host.querySelector("[data-a=phstop]").onclick = async () => {
-      const p = PB.current(); if (!p) return;
-      try { await api(`/api/printers/${p.id}/preheat`, { method: "DELETE" }); } catch (e) { toast(e.message); }
+      const p = PB.current(); if (!p?.preheat) return;
+      // aimed at the run shown (by its start time), so it can't stop a newer preheat started meanwhile
+      try { await api(`/api/printers/${p.id}/preheat?since=${encodeURIComponent(p.preheat.since)}`, { method: "DELETE" }); } catch (e) { toast(e.message); }
     };
     const showPreheat = p => {
       // no preheat while printing: a heat-up macro may home the printer and move the bed
@@ -159,6 +162,7 @@ PB.panel("thermals", {
       const p = PB.current(); if (!p) return;
       let data;
       try { data = await api(`/api/printers/${p.id}/temp-alerts`); } catch (e) { toast(e.message); return; }
+      if (PB.current()?.id !== p.id) return;   // switched to another printer while loading
       const opts = sel => data.sensors.map(x => `<option value="${esc(x.id)}"${x.id === sel ? " selected" : ""}>${esc(x.name)}</option>`).join("");
       // filaments to pick from: the common types, plus whatever this printer has loaded now and any already used in a rule
       const loaded = [...(p.materials || []).map(m => m.type), ...((p.mmu && p.mmu.gates) || []).map(g => g.material)]
@@ -198,6 +202,7 @@ PB.panel("thermals", {
           printing: r.querySelector("[data-f=printing]").checked,
           material: r.querySelector("[data-f=printing]").checked ? r.querySelector("[data-f=material]").value || null : null }))
           .filter(r => r.above != null || r.below != null);
+        if (PB.current()?.id !== p.id) { dlg.close(); toast("You've switched printer: open Alerts again"); return; }
         try { await api(`/api/printers/${p.id}/temp-alerts`, { method: "PUT", body: JSON.stringify({ rules }) }); dlg.close(); toast("Temperature alerts saved"); }
         catch (e) { toast(e.message); }
       };

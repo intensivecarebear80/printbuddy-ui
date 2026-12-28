@@ -2,6 +2,25 @@
 
 All changes to the Printer Buddy web UI, newest first.
 
+################################2026-12-28 intensivecarebear80 print/filament-check-review-2################################
+
+## Filament check, preheat and History details: the second review
+
+- **Filament check:** an MMU lane counts as loaded only when it says so: an AFC lane needs both `load` and `prep`, and a Happy Hare gate with status -1 ("unknown") gets a warning instead of "looks right". A lane that reports no filament type gets a warning too (its grams are still checked). The check uses the printer the dialog will print to, even if the page has moved to another printer meanwhile.
+- **Preheat then print:** the Spoolman spool chosen in the dialog is set only once the printer has taken the preheat, so a refused preheat leaves the spool as it was.
+- **Preheat and Alerts dialogs:** if you switch printer while one is loading, it doesn't open; if you switch while it's open, Save/Preheat stops and asks you to open it again, so settings never go to the wrong printer.
+- **Stop / Close on the preheat bar** is aimed at the run shown (`?since=`), so it can't stop a newer preheat.
+- **History details:** the print's details show at once, and the tool-change rows are added when that lookup answers; an answer for an earlier opening of the dialog is ignored.
+
+*Why:* CodeRabbit's review of the upstream print-helpers PR.
+
+Lines changed:
+- `core/core.js` — 149–154, 167, 174, 176, 204, 207, 210, 214, 225 lane readiness, unknown type or status, the spool after the preheat, the dialog's printer
+- `panels/control/thermals/thermals.js` — 114, 131, 140–142, 165, 205 the printer check around the Preheat and Alerts dialogs, Stop aimed at the run
+- `panels/print/history/details.js` — 31, 38–40, 42–43, 45–50 show the details first, then the tool changes, for this opening only
+
+################################end of entry################################
+
 ################################2026-12-27 intensivecarebear80 print/review-fixes################################
 
 ## Filament family match, preheat keeps the timelapse choice, no preheat while printing

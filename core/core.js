@@ -146,7 +146,12 @@ window.PB = (() => {
     const gates = p.mmu?.gates || [], mats = p.materials || [];
     const loaded = i => {
       const g = gates.find(x => String(x.map || "").toUpperCase() === `T${i}`) || (gates.length > i && !gates.some(x => x.map) ? gates[i] : null);
-      if (g) return { type: g.material, name: g.name, grams: g.grams, empty: !g.status && !g.load && !g.prep, label: g.label };
+      // a lane is loaded when it says so: AFC needs both load and prep; Happy Hare's status -1 means it doesn't know
+      if (g) {
+        const afc = "load" in g || "prep" in g, unknown = !afc && g.status === -1;
+        const ready = afc ? !!(g.load && g.prep) : !!g.status && g.status !== -1;
+        return { type: g.material, name: g.name, grams: g.grams, empty: !ready && !unknown, unknown, label: g.label };
+      }
       const mt = mats.find(x => x.index === i);
       return mt ? { type: mt.type, name: mt.vendor, grams: null, empty: !mt.type } : null;
     };
@@ -159,15 +164,16 @@ window.PB = (() => {
       else if (have.empty) bad = "nothing loaded";
       else {
         if (want && have.type && !sameType(want, have.type)) bad = `slice says ${esc(want)}, ${esc(have.type)} is loaded`;
+        const warns = [want && !have.type && "type not reported", have.unknown && "the MMU doesn't know if it's loaded"].filter(Boolean);
         if (need != null && typeof have.grams === "number") {
           if (have.grams < need) bad = bad || `only ${Math.round(have.grams)} g left`;
           else if (have.grams < need * 1.1 + 5) note = `${Math.round(have.grams)} g left — tight`;
           else note = `${Math.round(have.grams)} g left`;
         }
         const what = have.name && have.type && famOf(have.name).includes(famOf(have.type)) ? have.name : [have.name, have.type].filter(Boolean).join(" ");
-        note = [esc(what), note].filter(Boolean).join(", ");
+        note = [esc(what), note, ...warns].filter(Boolean).join(", ");
       }
-      if (bad) level = "bad"; else if (/tight|nothing reported/.test(note) && level === "ok") level = "warn";
+      if (bad) level = "bad"; else if (/tight|nothing reported|not reported|doesn't know/.test(note) && level === "ok") level = "warn";
       rows.push(`<div class="bd-filrow${bad ? " bad" : ""}">${bits.join(" · ")} — ${bad ? `<b>${bad}</b>` : note || "loaded"}</div>`);
     }
     const head = level === "bad" ? "<b>Check the filament before printing:</b>" : level === "warn" ? "<b>Filament: check these</b>" : "Filament looks right:";
@@ -195,14 +201,17 @@ window.PB = (() => {
       const sel = opts.querySelector("[data-o=spool]"), tl = opts.querySelector("[data-o=tl]");
       pdlg.close();
       try {
-        if (sel && sel.value !== String(spool ?? "")) await rpc("server.spoolman.post_spool_id", { spool_id: sel.value ? +sel.value : null });
+        const setSpool = async () => { if (sel && sel.value !== String(spool ?? "")) await rpc("server.spoolman.post_spool_id", { spool_id: sel.value ? +sel.value : null }); };
         const ph = opts.querySelector("[data-o=preheat]");
         if (ph?.checked) {
+          // the spool is set only once the printer has taken the preheat, so a refused one leaves it as it was
           await api(`/api/printers/${p.id}/preheat`, { method: "POST", body: JSON.stringify({ target: +ph.dataset.target, command: ph.dataset.command, file: path,
             ...(tl ? { timelapse: tl.checked } : {}) }) });
+          await setSpool();
           toast(`Preheating the chamber, then printing ${path}`);
           return;
         }
+        await setSpool();
         await api(`/api/printers/${p.id}/files/print`, { method: "POST", body: JSON.stringify({ path, ...(tl ? { timelapse: tl.checked } : {}) }) });
         toast(`Started ${path}`);
       } catch (e) { toast(`${p.name}: ${e.message}`); }
@@ -213,7 +222,7 @@ window.PB = (() => {
       const bits = [m?.estimated_time && `about ${dur(m.estimated_time)}`, m?.filament_total && `${(m.filament_total / 1000).toFixed(1)} m filament`,
                     m?.filament_type, m?.layer_height && `${m.layer_height} mm layers`].filter(Boolean);
       pdlg.querySelector(".bd-ppmeta").textContent = bits.join(" · ");
-      const fc = filamentCheck(current() || p, m);
+      const fc = filamentCheck(printers.get(p.id) || p, m);   // the printer the Print button sends to
       if (fc && pdlg.open) { filBox.hidden = false; filBox.className = `bd-plate bd-filcheck ${fc.level}`; filBox.innerHTML = fc.html; }
     }).catch(() => {});
     if (tlOn === null) { try { tlOn = !!(await api("/api/timelapse/settings")).enabled; } catch { tlOn = false; } }
